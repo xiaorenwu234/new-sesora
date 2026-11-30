@@ -17,6 +17,7 @@ from common.llm import LLMClient
 from common.models import Budget, Finding, ContractState as CS, READONLY_ACTIONS
 from contracts.loader import load_contracts, load_slo
 from collectors import architecture
+from collectors import scm as scm_collector
 from collectors.source import semgrep_adapter, tree_sitter_adapter
 from collectors.deployment import k8s_collector, manifest_collector
 from collectors.runtime import jaeger_collector, prometheus_collector, event_collector
@@ -131,10 +132,22 @@ def step_collect(ctx: AssessmentContext) -> dict:
         ctx.graph.add_evidence(ev)
     meta["architecture"] = architecture_meta
 
+    scm_evidence, scm_meta = scm_collector.collect(cfg, profile)
+    repo_ev = next((e for e in scm_evidence if e.kind == "repo_metadata"), None)
+    if repo_ev:
+        ctx.graph.add_node("Repository", repo_ev.subject, name=repo_ev.subject,
+                           head_commit=repo_ev.attrs.get("head_commit"),
+                           branch=repo_ev.attrs.get("branch"),
+                           available=repo_ev.attrs.get("available", False))
+    for ev in scm_evidence:
+        ctx.graph.add_evidence(ev)
+    meta["scm"] = scm_meta
+
     meta.update({
         "source_evidence": len(semgrep_ev) + len(ts_facts["evidence"]),
         "functions": len(ts_facts["functions"]), "calls": len(ts_facts["calls"]),
         "desired_evidence": len(manifest["evidence"]),
+        "manifest_meta": manifest.get("manifest_meta", {}),
         "observed_evidence": len(k8s["evidence"]),
         "runtime_evidence": len(runtime_ev),
         "jaeger_available": jaeger_res.get("available", False),

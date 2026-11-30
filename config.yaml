@@ -93,3 +93,9 @@ architecture:
   service_priorities: {}  # 服务规范名 -> P 值，critical_services 默认 P0
   audit_log: null         # Kubernetes Audit JSONL，需包含 Request 或 RequestResponse 级别事件
   docker_inspect: null    # docker inspect 输出的 JSON 文件
+
+scm:
+  history_days: 365       # 提交历史 / 变更热点分析窗口（天）
+  max_commits: 2000       # git log 扫描提交数上限
+  recent_commits: 200     # 镜像可追溯性比对用的近期 commit SHA 列表长度
+  large_file_mb: 5        # 跟踪大文件阈值（MB）

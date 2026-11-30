@@ -10,7 +10,7 @@ from __future__ import annotations
 import networkx as nx
 
 from common.models import ContractState as CS
-from analyzers import architecture
+from analyzers import architecture, scm
 
 SEVERITY_WEIGHT = {"critical": 1.0, "high": 0.8, "medium": 0.5, "low": 0.2}
 
@@ -38,6 +38,8 @@ def _resource_limits(g, c, svc):
     missing = []
     for e in evs:
         a = e.get("attrs", {})
+        if a.get("role") == "init":
+            continue  # init 容器短生命周期，不参与稳态资源合规判定
         if not a.get("limits") or not a.get("requests"):
             missing.append(a.get("container", "?"))
     if missing:
@@ -52,8 +54,10 @@ def _probes_replicas(g, c, svc):
     if not evs:
         return {"state": CS.INCONCLUSIVE.value, "evidence_ids": [],
                 "detail": "no probe evidence"}
+    # init/原生 sidecar 容器不要求 readiness/liveness 探针
     missing = [e["attrs"].get("container", "?") for e in evs
-               if not e["attrs"].get("readiness") or not e["attrs"].get("liveness")]
+               if e["attrs"].get("role", "app") not in ("init", "sidecar")
+               and (not e["attrs"].get("readiness") or not e["attrs"].get("liveness"))]
     if missing:
         return {"state": CS.VIOLATED.value, "evidence_ids": _ids(evs),
                 "detail": f"containers missing readiness/liveness probes: {missing}"}
@@ -65,6 +69,9 @@ def _scaling_config(g, c, svc):
     rep = g.latest_evidence(svc, "replica_count", view="OBSERVED_CONFIG")
     hpa = g.latest_evidence(svc, "hpa_configuration", view="OBSERVED_CONFIG")
     ids = _ids([x for x in (rep, hpa) if x])
+    if rep and rep.get("attrs", {}).get("workload_kind") == "DaemonSet":
+        return {"state": CS.COMPLIANT.value, "evidence_ids": ids,
+                "detail": "DaemonSet per-node scheduling (inherently multi-instance)"}
     if hpa:
         return {"state": CS.COMPLIANT.value, "evidence_ids": ids,
                 "detail": "HPA configured"}
@@ -139,9 +146,11 @@ def _desired_observed(g, c, svc):
         d_attrs = [e["attrs"] for e in des]
         o_attrs = [e["attrs"] for e in obs]
         if kind == "replica_count":
-            if d_attrs[0].get("replicas") != o_attrs[0].get("replicas"):
-                diffs.append(f"replicas desired={d_attrs[0].get('replicas')} "
-                             f"observed={o_attrs[0].get('replicas')}")
+            dr = d_attrs[0].get("replicas")
+            orr = o_attrs[0].get("replicas")
+            # DaemonSet 纯 Git manifest 无 status 时期望副本数未知，不判漂移
+            if dr is not None and orr is not None and dr != orr:
+                diffs.append(f"replicas desired={dr} observed={orr}")
         elif kind == "resource_configuration":
             dk = {(a.get("container"), str(a.get("limits"))) for a in d_attrs}
             ok = {(a.get("container"), str(a.get("limits"))) for a in o_attrs}
@@ -262,6 +271,7 @@ def _no_cycles(g, c, svc):
 
 CHECKS = {
     **architecture.CHECKS,
+    **scm.CHECKS,
     "resource_limits_required": _resource_limits,
     "probes_and_replicas": _probes_replicas,
     "scaling_config_present": _scaling_config,

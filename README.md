@@ -4,9 +4,10 @@
 
 ## 核心能力
 
-- **跨层证据采集**：源码（Semgrep/Tree-sitter）、部署清单、K8s 运行时状态、Jaeger 链路追踪、Prometheus 指标、KubeLinter/Conftest 策略检查
+- **跨层证据采集**：源码（Semgrep/Tree-sitter）、部署清单、K8s 运行时状态、Jaeger 链路追踪、Prometheus 指标、KubeLinter/Conftest 策略检查、Git 仓库历史与配置扫描
 - **证据图谱**：Neo4j 持久化 + NetworkX 内存镜像，实体对齐与关系推理
-- **质量契约引擎**：六维度（弹性/可观测/一致性/可扩展/可部署/架构）声明式契约，SLO 阈值冻结
+- **质量契约引擎**：七维度（弹性/可观测/一致性/可扩展/可部署/架构/可追溯）声明式契约，SLO 阈值冻结
+- **Git 仓库追踪与分析**：提交规范/分支 Release/CI 配置/仓库卫生、镜像-commit 可追溯链、GitOps 单一事实源、变更热点与服务维护活跃度
 - **Agent 自主评估**：LangGraph 编排的假设-实验-反馈闭环，EGV 安全集内 Agent 终裁
 - **受控混沌实验**：ChaosBlade 故障注入 + Locust 负载 + Oracle 自动判定 + 安全回收
 - **只读数据深挖**：日志/链路/指标/配置/源码五类有界自主探索动作，不注入故障
@@ -186,6 +187,7 @@ safety:
 | `safety` | `allowed_namespaces`, `allowed_actions`, `max_fault_duration_s`, `protected_services` | 安全约束 |
 | `slo_file` | - | 冻结 SLO 阈值文件路径 |
 | `architecture` | `service_priorities`, `audit_log`, `docker_inspect` | 架构采集扩展源 |
+| `scm` | `history_days`, `max_commits`, `recent_commits`, `large_file_mb` | Git 仓库分析窗口与扫描上限 |
 
 使用 LLM 时需设置环境变量：`export CNAA_LLM_API_KEY=<key>`（本地 vLLM 设为 `local`）。
 
@@ -236,7 +238,7 @@ Locust 业务工作负载，定义固定场景以统一实验条件。需覆盖�
 
 ### 质量契约 (`contracts/**/*.yaml`)
 
-六维度声明式契约，每个契约包含：
+七维度声明式契约，每个契约包含：
 - `id` / `name` / `dimension` / `severity`
 - `applicability`：适用条件
 - `static_evidence` / `static_check`：静态判定规则
@@ -413,11 +415,12 @@ cloud-native-active-assessment/
 ├── cli.py                    # CLI 入口
 ├── config.yaml               # 全局配置
 ├── common/                   # 配置加载、LLM 客户端、数据模型
-├── contracts/                # 质量契约定义（六维度 YAML）
+├── contracts/                # 质量契约定义（七维度 YAML）
 ├── collectors/               # 采集器
 │   ├── source/               #   源码（Semgrep/Tree-sitter/Joern）
 │   ├── deployment/           #   部署清单 + K8s API
-│   └── runtime/              #   Jaeger/Prometheus/K8s Events
+│   ├── runtime/              #   Jaeger/Prometheus/K8s Events
+│   └── scm.py                #   Git 仓库追踪与分析（traceability 维度）
 ├── evidence_graph/           # 证据图谱（Neo4j + NetworkX）
 ├── analyzers/                # 确定性分析器 + Rego 策略
 ├── agents/                   # LLM Agent（假设/提议/裁判/分析/规划）

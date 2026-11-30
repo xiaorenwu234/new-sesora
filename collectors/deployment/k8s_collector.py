@@ -6,7 +6,8 @@ from kubernetes import client, config as k8s_config
 from common.config import Config
 from common.models import Evidence
 from collectors.deployment._extract import (extract_deployment, extract_service,
-                                            extract_hpa)
+                                            extract_hpa, extract_statefulset,
+                                            extract_daemonset)
 
 
 def load_apis(cfg: Config):
@@ -20,7 +21,8 @@ def collect(cfg: Config, profile: dict) -> dict:
     ns = cfg.kubernetes.namespace
     sid = cfg.system_id
     evs: list[Evidence] = []
-    snapshot = {"deployments": {}, "services": {}, "pods": {}, "hpas": {}}
+    snapshot = {"deployments": {}, "services": {}, "pods": {}, "hpas": {},
+                "statefulsets": {}, "daemonsets": {}}
     namespace = f"namespace/{ns}"
     try:
         quotas = core.list_namespaced_resource_quota(ns).items
@@ -62,6 +64,65 @@ def collect(cfg: Config, profile: dict) -> dict:
         snapshot["deployments"][doc["metadata"]["name"]] = {
             "replicas": spec.get("replicas", 1),
             "ready_replicas": (doc.get("status") or {}).get("ready_replicas", 0),
+            "labels": spec["template"]["metadata"].get("labels") or {},
+            "image": (tmpl.get("containers") or [{}])[0].get("image", ""),
+        }
+
+    for s in apps.list_namespaced_stateful_set(ns).items:
+        doc = s.to_dict()
+        spec = doc["spec"]
+        tmpl = spec["template"]["spec"]
+        status = doc.get("status") or {}
+        us = spec.get("update_strategy") or {}
+        norm = {
+            "status": {"readyReplicas": status.get("ready_replicas") or 0},
+            "metadata": {"name": doc["metadata"]["name"],
+                         "labels": doc["metadata"].get("labels") or {},
+                         "annotations": doc["metadata"].get("annotations") or {}},
+            "spec": {
+                "replicas": spec.get("replicas", 1),
+                "updateStrategy": {"type": us.get("type", "RollingUpdate"),
+                                   "rollingUpdate": us.get("rolling_update") or {}},
+                "serviceName": spec.get("service_name"),
+                "podManagementPolicy": spec.get("pod_management_policy", "OrderedReady"),
+                "volumeClaimTemplates": spec.get("volume_claim_templates") or [],
+                "template": {"metadata": {"labels": spec["template"]["metadata"].get("labels") or {}},
+                             "spec": _norm_pod_spec(tmpl)},
+            },
+        }
+        evs += extract_statefulset(norm, "OBSERVED_CONFIG", sid,
+                                   doc["metadata"].get("resource_version", ""), "k8s_api")
+        snapshot["statefulsets"][doc["metadata"]["name"]] = {
+            "replicas": spec.get("replicas", 1),
+            "ready_replicas": status.get("ready_replicas", 0),
+            "labels": spec["template"]["metadata"].get("labels") or {},
+            "image": (tmpl.get("containers") or [{}])[0].get("image", ""),
+        }
+
+    for d in apps.list_namespaced_daemon_set(ns).items:
+        doc = d.to_dict()
+        spec = doc["spec"]
+        tmpl = spec["template"]["spec"]
+        status = doc.get("status") or {}
+        us = spec.get("update_strategy") or {}
+        norm = {
+            "status": {"desiredNumberScheduled": status.get("desired_number_scheduled"),
+                       "numberReady": status.get("number_ready")},
+            "metadata": {"name": doc["metadata"]["name"],
+                         "labels": doc["metadata"].get("labels") or {},
+                         "annotations": doc["metadata"].get("annotations") or {}},
+            "spec": {
+                "updateStrategy": {"type": us.get("type", "RollingUpdate"),
+                                   "rollingUpdate": us.get("rolling_update") or {}},
+                "template": {"metadata": {"labels": spec["template"]["metadata"].get("labels") or {}},
+                             "spec": _norm_pod_spec(tmpl)},
+            },
+        }
+        evs += extract_daemonset(norm, "OBSERVED_CONFIG", sid,
+                                 doc["metadata"].get("resource_version", ""), "k8s_api")
+        snapshot["daemonsets"][doc["metadata"]["name"]] = {
+            "replicas": status.get("desired_number_scheduled", 0),
+            "ready_replicas": status.get("number_ready", 0),
             "labels": spec["template"]["metadata"].get("labels") or {},
             "image": (tmpl.get("containers") or [{}])[0].get("image", ""),
         }
@@ -122,27 +183,44 @@ def collect(cfg: Config, profile: dict) -> dict:
 
 
 def _norm_pod_spec(tmpl: dict) -> dict:
-    containers = []
-    for c in tmpl.get("containers") or []:
-        containers.append({
-            "name": c.get("name"), "image": c.get("image"),
-            "securityContext": _norm_security(c.get("security_context")),
-            "resources": c.get("resources") or {},
-            "readinessProbe": _norm_probe(c.get("readiness_probe")),
-            "livenessProbe": _norm_probe(c.get("liveness_probe")),
-            "startupProbe": _norm_probe(c.get("startup_probe")),
-            "lifecycle": {"preStop": (c.get("lifecycle") or {}).get("pre_stop")},
-            "env": [{"name": e.get("name"), "value": e.get("value")}
-                    for e in (c.get("env") or [])],
-            "envFrom": [{k: v for k, v in x.items()} for x in (c.get("env_from") or [])],
-            "ports": [{"containerPort": p.get("container_port")}
-                      for p in (c.get("ports") or [])],
-        })
-    return {"containers": containers,
+    return {"containers": [_norm_container(c) for c in tmpl.get("containers") or []],
+            "initContainers": [_norm_container(c, init=True)
+                               for c in tmpl.get("init_containers") or []],
             "securityContext": _norm_security(tmpl.get("security_context")),
             "terminationGracePeriodSeconds": tmpl.get("termination_grace_period_seconds", 30),
-            "volumes": tmpl.get("volumes") or [],
+            "volumes": [_norm_volume(v) for v in tmpl.get("volumes") or []],
             "serviceAccountName": tmpl.get("service_account_name", "default")}
+
+
+def _norm_container(c: dict, init: bool = False) -> dict:
+    out = {
+        "name": c.get("name"), "image": c.get("image"),
+        "securityContext": _norm_security(c.get("security_context")),
+        "resources": c.get("resources") or {},
+        "readinessProbe": _norm_probe(c.get("readiness_probe")),
+        "livenessProbe": _norm_probe(c.get("liveness_probe")),
+        "startupProbe": _norm_probe(c.get("startup_probe")),
+        "lifecycle": {"preStop": (c.get("lifecycle") or {}).get("pre_stop")},
+        "env": [{"name": e.get("name"), "value": e.get("value")}
+                for e in (c.get("env") or [])],
+        "envFrom": [{_ENV_FROM_KEYS.get(k, k): v for k, v in x.items()}
+                    for x in (c.get("env_from") or [])],
+        "ports": [{"containerPort": p.get("container_port")}
+                  for p in (c.get("ports") or [])],
+    }
+    if init:
+        out["restartPolicy"] = c.get("restart_policy")  # Always = 原生 sidecar
+    return out
+
+
+_ENV_FROM_KEYS = {"config_map_ref": "configMapRef", "secret_ref": "secretRef"}
+_VOLUME_KEYS = {"host_path": "hostPath", "empty_dir": "emptyDir",
+                "persistent_volume_claim": "persistentVolumeClaim",
+                "config_map": "configMap", "downward_api": "downwardAPI"}
+
+
+def _norm_volume(v: dict) -> dict:
+    return {_VOLUME_KEYS.get(k, k): val for k, val in v.items()}
 
 
 def _norm_security(context):
@@ -161,9 +239,12 @@ def _norm_probe(p):
 
 
 def _owner_deployment(pod_doc: dict) -> str | None:
-    """Pod -> ReplicaSet -> Deployment 名推断（通过 owner 链名称规则）。"""
+    """Pod -> 所属工作负载名推断（ReplicaSet 名称规则 / StatefulSet、DaemonSet 直接 owner）。"""
     for ref in pod_doc["metadata"].get("owner_references") or []:
-        if ref.get("kind") == "ReplicaSet":
+        kind = ref.get("kind")
+        if kind == "ReplicaSet":
             rs = ref.get("name", "")
             return rs.rsplit("-", 1)[0] if "-" in rs else rs
+        if kind in ("StatefulSet", "DaemonSet"):
+            return ref.get("name")
     return None
