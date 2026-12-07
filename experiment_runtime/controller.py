@@ -122,10 +122,12 @@ def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
             during_m = _window_metrics(cfg, graph, ot, f0, f1)
             during_m["locust_window"] = lw
         during_m["restart_delta"] = event_collector.restart_delta(cfg, ft) - restarts_before
-        # RES-003：观测目标请求放大比（故障窗吞吐 / 基线窗吞吐），无基线流量时不可测
-        base_rps = base_m.get("throughput_rps", 0.0)
+        # RES-003：下游请求放大比 = 故障对象(fault_target)故障窗吞吐 / 其基线吞吐。
+        # 上游 observe_target 的请求速率由 Locust 并发固定≈1x，重试风暴真正放大的是
+        # 打到下游的流量，故必须取 ft 侧（fault_target==observe_target 时两者自然一致）
+        base_ft_rps = base_ft.get("throughput_rps", 0.0)
         during_m["request_amplification"] = round(
-            during_m.get("throughput_rps", 0.0) / base_rps, 3) if base_rps > 1e-6 else None
+            during_ft.get("throughput_rps", 0.0) / base_ft_rps, 3) if base_ft_rps > 1e-6 else None
 
         # Oracle 附加测量先于生效验证执行：invariant 违例等客户端侧强信号
         # 要参与 _verify_effect 判定（live-agent-05 X-84707043c3：遥测信号全负
@@ -202,7 +204,7 @@ def _client_side_evidence(base_ot, during_ot) -> tuple[bool, str]:
     b_ot, d_ot = base_ot.get("throughput_rps", 0), during_ot.get("throughput_rps", 0)
     if b_ot and b_ot > 1e-6 and d_ot / b_ot < 0.5:
         return True, (f"observe-target throughput ratio {d_ot / b_ot:.2f} "
-                      f"vs fault-target")
+                      f"vs baseline")
     return False, ""
 
 
