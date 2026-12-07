@@ -165,6 +165,63 @@ class TestJvmAction(unittest.TestCase):
             adapter.build_experiment("JVM_DELAY", "demo", {}, {})
 
 
+class TestNetworkEffectClientSide(unittest.TestCase):
+    """live-agent-05 X-84707043c3 回归：遥测全负但不变量违例的故障不得误判 INEFFECTIVE。"""
+
+    def test_network_loss_invariant_evidence(self):
+        base_ft = {"p99_latency_ms": 10, "error_rate": 0.0, "throughput_rps": 0.5}
+        during_ft = {"p99_latency_ms": 10, "error_rate": 0.0, "throughput_rps": 0.41}
+        base_ot = {"p99_latency_ms": 10, "error_rate": 0.0, "throughput_rps": 0.5,
+                   "invariant_violations": 0}
+        during_ot = {"p99_latency_ms": 10, "error_rate": 0.001, "throughput_rps": 0.41,
+                     "invariant_violations": 11}
+        ok, detail = controller._verify_effect(
+            "NETWORK_LOSS", {"percent": 60}, base_ft, during_ft, base_ot, during_ot, {})
+        self.assertTrue(ok)
+        self.assertIn("invariant violations +11", detail)
+
+    def test_network_loss_no_client_evidence_stays_ineffective(self):
+        base = {"p99_latency_ms": 10, "error_rate": 0.0, "throughput_rps": 0.5,
+                "invariant_violations": 0}
+        during = {"p99_latency_ms": 12, "error_rate": 0.001, "throughput_rps": 0.41,
+                  "invariant_violations": 0}
+        ok, _ = controller._verify_effect(
+            "NETWORK_LOSS", {"percent": 60}, base, during, base, during, {})
+        self.assertFalse(ok)
+
+    def test_preexisting_invariants_not_counted(self):
+        # 基线已存在的存量违例不能当作本次故障生效证据
+        base = {"p99_latency_ms": 10, "error_rate": 0.0, "throughput_rps": 0.5,
+                "invariant_violations": 3}
+        during = {"p99_latency_ms": 12, "error_rate": 0.001, "throughput_rps": 0.41,
+                  "invariant_violations": 3}
+        ok, _ = controller._verify_effect(
+            "NETWORK_DELAY", {"time_ms": 3000}, base, during, base, during, {})
+        self.assertFalse(ok)
+
+    def test_oracle_state_flows_when_effect_verified(self):
+        # 生效标记为真后 business_invariant 应出 VIOLATED 而非 INCONCLUSIVE
+        from experiment_runtime import oracle_runner as orr
+        from common.models import ContractState as CS
+        contract = SimpleNamespace(
+            oracle={"type": "business_invariant",
+                    "metrics": {"invariant_violations":
+                                {"slo_key": "global.invariant_violations_max"}}},
+            oracle_thresholds=lambda slo: {"invariant_violations": 0})
+        slo = {"global": {"invariant_violations_max": 0}}
+        obs = {
+            "baseline": SimpleNamespace(metrics={"invariant_violations": 0,
+                                                 "span_count": 50}),
+            "during": SimpleNamespace(metrics={"invariant_violations": 11,
+                                               "span_count": 50},
+                                      effect_verified=True),
+            "recovery": SimpleNamespace(metrics={}, effect_verified=False)}
+        v = orr.run_oracle(None, contract,
+                           {"observe_target": "paymentservice",
+                            "action_type": "NETWORK_LOSS"}, obs, slo, None)
+        self.assertEqual(v["state"], CS.VIOLATED.value)
+
+
 class TestConftestParsing(unittest.TestCase):
     def test_msg_and_metadata_split(self):
         # conftest 将 deny 对象的 msg 提升为 failure.msg，其余键入 metadata

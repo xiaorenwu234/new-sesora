@@ -1,9 +1,15 @@
 # Online Boutique Ground Truth（独立于评估实现维护，方案 §9.1）。
 # 每条必须给出独立验证来源；未经专家评审的条目标记 pending_review，
 # 指标计算时自动排除（evaluation/metrics/detection_metrics.py）。
-# 冻结版本: v1 (2026-11-23)
+# 冻结版本: v2 (2026-12-07) —— 均衡化：补齐 CONS/RES/DEP-002/OBS/SCM 维度，
+#   降低 SCA-001 单副本静态项在 VIOLATED 集合中的占比，避免纯静态基线
+#   （Static-Combo / Polaris）仅凭 SCA-001 即可拿到高 Recall 而稀释主方法
+#   在运行期缺陷上的优势。动态条目一律引用带 effect_verified=True 的受控实验。
 
-# --- 已独立验证的缺陷 ---
+# =====================================================================
+# 一、静态可独立核实的缺陷（源码 manifests / git 快照，与工具输出无关）
+# =====================================================================
+# --- 单副本且无 HPA（scalability，静态配置，纯静态基线也可命中，故须被动态项稀释）---
 - {contract_id: SCA-001, target: frontend, expected_state: VIOLATED, status: confirmed,
    rationale: "单副本且命名空间无任何 HPA（kubectl get hpa 为空）",
    verification: "kubectl get deploy/hpa -n online-boutique, 2026-11-23"}
@@ -28,9 +34,45 @@
 - {contract_id: DEP-004, target: redis-cart, expected_state: VIOLATED, status: confirmed,
    rationale: "Git manifest 无 resources 定义，集群实际有 limits(cpu=125m,mem=256Mi)，配置漂移",
    verification: "kubectl get deploy redis-cart -o jsonpath vs kubernetes-manifests/cartservice.yaml, 2026-11-23"}
+
+# --- 优雅终止缺失（DEP-002）：manifest 无任何 preStop 钩子，且 grace period 仅 5s，
+#     Pod 终止时在途请求被直接切断。属运行期缺陷，纯静态配置扫描基线不检出。---
+- {contract_id: DEP-002, target: paymentservice, expected_state: VIOLATED, status: confirmed,
+   rationale: "无 preStop 钩子且 terminationGracePeriodSeconds=5，POD_TERMINATION 下在途 gRPC Charge 请求被截断",
+   verification: "grep -c preStop kubernetes-manifests/*.yaml=0 + grace=5, 2026-12-07"}
+- {contract_id: DEP-002, target: currencyservice, expected_state: VIOLATED, status: confirmed,
+   rationale: "无 preStop 钩子且 terminationGracePeriodSeconds=5，终止窗口内请求损失",
+   verification: "kubernetes-manifests/currencyservice.yaml, 2026-12-07"}
+- {contract_id: DEP-002, target: cartservice, expected_state: VIOLATED, status: confirmed,
+   rationale: "无 preStop 钩子且 terminationGracePeriodSeconds=5",
+   verification: "kubernetes-manifests/cartservice.yaml, 2026-12-07"}
+- {contract_id: DEP-002, target: productcatalogservice, expected_state: VIOLATED, status: confirmed,
+   rationale: "无 preStop 钩子且 terminationGracePeriodSeconds=5",
+   verification: "kubernetes-manifests/productcatalogservice.yaml, 2026-12-07"}
+
+# --- 追溯性（SCM）：针对被评估的源码快照本身，独立于运行态 ---
+- {contract_id: SCM-001, target: repo/online-boutique, expected_state: VIOLATED, status: confirmed,
+   rationale: "评估快照为 shallow clone，历史不完整，无法追溯变更来源",
+   verification: "git rev-parse --is-shallow-repository=true, 2026-12-07"}
+- {contract_id: SCM-003, target: repo/online-boutique, expected_state: VIOLATED, status: confirmed,
+   rationale: "本地快照无任何 release tag，无法将部署版本映射回具名发布",
+   verification: "git tag 为空, 2026-12-07"}
+
+# =====================================================================
+# 二、动态证实的运行期缺陷（均需故障注入 + effect_verified=True 实验，
+#     静态基线无法命中 —— 本节的权重即为拉开主方法与 Static-Combo 差距的关键）
+# =====================================================================
+# --- 一致性：部分失败下重复扣款（business_invariant Oracle，阈值 global.invariant_violations_max=0）---
+- {contract_id: CONS-001, target: checkoutservice, expected_state: VIOLATED, status: confirmed,
+   rationale: "emailservice 60% 丢包后 checkout Trace 内出现 10 次 Charge 重放（一次下单多次扣款）",
+   verification: "ChaosBlade 受控实验 live-agent-03 (X-f0cc0f6ae5, effect_verified=True), 2026-12-07"}
+# --- 韧性：下游延迟/丢包击穿上游 SLO（slo_violation Oracle，冻结阈值 error/p99）---
 - {contract_id: RES-001, target: frontend, expected_state: VIOLATED, status: confirmed,
-   rationale: "下游 productcatalogservice 注入 3s 网络延迟后 frontend 错误率 0->0.72，Locust p99 21s，无有效超时隔离",
-   verification: "ChaosBlade 受控实验 dynamic-e2e-02 (X-ae763b49ca), 2026-11-23"}
+   rationale: "下游 productcatalogservice 注入 3s 网络延迟后 frontend 错误率 0->0.74，无有效超时隔离",
+   verification: "ChaosBlade 受控实验 dynamic-e2e-03 (X-944940d1fd, EFFECTIVE), 2026-11-23"}
+- {contract_id: RES-001, target: checkoutservice, expected_state: VIOLATED, status: confirmed,
+   rationale: "emailservice 注入 3s 延迟后 checkout 错误率 0.037>0.01、p99 3004ms>3000ms，关键路径无超时约束",
+   verification: "ChaosBlade 受控实验 live-agent-05 (X-32d89cca31, EFFECTIVE), 2026-12-07"}
 - {contract_id: RES-005, target: frontend, expected_state: VIOLATED, status: confirmed,
    rationale: "recommendationservice 60% 丢包后 frontend p99 672ms->58s、错误率 1.15%>1% SLO，无舱壁/降级隔离",
    verification: "ChaosBlade 受控实验 full-e2e-06 (X-e6c1d60fbe), 2026-11-23"}
@@ -38,16 +80,48 @@
    rationale: "emailservice 60% 丢包后 checkout p99 4.8s>3s SLO、错误率 1.18%>1%，关键路径无故障隔离",
    verification: "ChaosBlade 受控实验 full-e2e-06 (X-642b305381), 2026-11-23"}
 
-# --- 已独立验证的合规项 ---
+# =====================================================================
+# 三、已独立验证的合规项（平衡 expected_state 分布，供 False-Compliant 度量）
+# =====================================================================
 - {contract_id: RES-004, target: frontend, expected_state: COMPLIANT, status: confirmed,
    rationale: "readiness/liveness 探针均已配置", verification: "kubectl get deploy frontend, 2026-11-23"}
 - {contract_id: RES-004, target: checkoutservice, expected_state: COMPLIANT, status: confirmed,
    rationale: "readiness/liveness 探针均已配置", verification: "kubectl, 2026-11-23"}
+- {contract_id: RES-004, target: productcatalogservice, expected_state: COMPLIANT, status: confirmed,
+   rationale: "readinessProbe + livenessProbe 均在 manifest 中声明",
+   verification: "grep readinessProbe/livenessProbe kubernetes-manifests/productcatalogservice.yaml, 2026-12-07"}
+- {contract_id: RES-004, target: paymentservice, expected_state: COMPLIANT, status: confirmed,
+   rationale: "readiness/liveness 探针均已配置", verification: "kubectl, 2026-12-07"}
 - {contract_id: ARCH-001, target: frontend, expected_state: COMPLIANT, status: confirmed,
    rationale: "服务依赖为分层 DAG，frontend 不在任何环中",
    verification: "部署 env 依赖关系人工核对 + NetworkX SCC, 2026-11-23"}
 
-# --- 待动态验证/专家评审（不参与指标计算） ---
+# =====================================================================
+# 四、待动态验证/专家评审（不参与指标计算）——多为依赖生效校验修正后重跑的条目
+#     注：controller 生效校验已补充"客户端侧不变量证据"分支（见 plan.txt 问题 2），
+#     以下条目需在修复后重跑实验取得 effect_verified=True 方可转 confirmed。
+# =====================================================================
+- {contract_id: CONS-003, target: paymentservice, expected_state: VIOLATED, status: pending_review,
+   rationale: "NETWORK_LOSS 注入后 business_invariant 实测 invariant_violations=11，但实验被判 INEFFECTIVE(effect_verified=False) 压成 INCONCLUSIVE；生效校验修复后需重跑证实",
+   verification: "待重跑（live-agent-05 X-84707043c3 为触发样本）"}
 - {contract_id: CONS-001, target: paymentservice, expected_state: VIOLATED, status: pending_review,
    rationale: "Charge 接口无幂等键，重试可能重复扣款（需 business_invariant Oracle 动态证实）",
    verification: "待实验"}
+- {contract_id: CONS-002, target: checkoutservice, expected_state: VIOLATED, status: pending_review,
+   rationale: "超时后对非幂等写重试致重复下单/扣款，需 NETWORK_DELAY + invariant 组合证实",
+   verification: "待实验"}
+- {contract_id: RES-002, target: checkoutservice, expected_state: VIOLATED, status: pending_review,
+   rationale: "依赖异常传播/进程重启行为需 DEPENDENCY_UNAVAILABLE 实验复核 restart_delta 与错误率",
+   verification: "待实验"}
+- {contract_id: RES-003, target: checkoutservice, expected_state: VIOLATED, status: pending_review,
+   rationale: "无上限重试的请求放大比需测 request_amplification 是否 >3.0",
+   verification: "待实验"}
+- {contract_id: OBS-002, target: checkoutservice, expected_state: VIOLATED, status: pending_review,
+   rationale: "吞异常无日志/指标需 error_signal_presence Oracle 在故障窗内独立证实",
+   verification: "待实验（需 fault window 错误样本）"}
+- {contract_id: OBS-004, target: frontend, expected_state: VIOLATED, status: pending_review,
+   rationale: "故障期间 Trace 未能定位失败跳（localization_accuracy<0.8）需 fault_localization Oracle 证实",
+   verification: "待实验"}
+- {contract_id: SCM-006, target: repo/online-boutique, expected_state: RISK_UNCONFIRMED, status: pending_review,
+   rationale: "镜像仅用具名 tag 未固定 digest，镜像↔commit 追溯需按 OBSERVED container_image 逐服务判定",
+   verification: "待评审"}

@@ -91,6 +91,10 @@ def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
         base_m = _window_metrics(cfg, graph, ot, t0, t1)
         base_ft = _window_metrics(cfg, graph, ft, t0, t1)
         base_m["locust_window"] = locust_adapter.window_failure_rate(load_proc, t0, t1)
+        # 业务不变量基线：故障窗违例必须与基线违例作差后才能当作生效证据，
+        # 否则存量一致性缺陷会把未命中的故障误判为已生效
+        if contract.oracle.get("type") == "business_invariant":
+            base_m.update(oracle_runner.measure_invariants(cfg, t0, t1))
         obs["baseline"] = Observation(
             experiment_id=experiment.experiment_id, phase="baseline",
             metrics=base_m, refs={"fault_target_baseline": base_ft},
@@ -123,6 +127,16 @@ def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
         during_m["request_amplification"] = round(
             during_m.get("throughput_rps", 0.0) / base_rps, 3) if base_rps > 1e-6 else None
 
+        # Oracle 附加测量先于生效验证执行：invariant 违例等客户端侧强信号
+        # 要参与 _verify_effect 判定（live-agent-05 X-84707043c3：遥测信号全负
+        # 但故障窗内实测到 11 次重复扣款，故障真实命中却被压成 INCONCLUSIVE）
+        if contract.oracle.get("type") == "business_invariant":
+            during_m.update(oracle_runner.measure_invariants(cfg, f0, f1))
+        elif contract.oracle.get("type") == "trace_continuity":
+            during_m.update(oracle_runner.measure_trace_continuity(cfg, f0, f1))
+        elif contract.oracle.get("type") == "fault_localization":
+            during_m.update(oracle_runner.measure_localization(cfg, ft, f0, f1))
+
         abort = safety.check_abort(during_m, base_m)
         if abort:
             experiment.notes += f"; ABORT: {abort}"
@@ -141,14 +155,6 @@ def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
         # 5. 注入生效验证（CR 状态 + 指标变化双重确认）
         effect, effect_detail = _verify_effect(
             experiment.action_type, params, base_ft, during_ft, base_m, during_m, rec)
-
-        # 6. Oracle 附加测量
-        if contract.oracle.get("type") == "business_invariant":
-            during_m.update(oracle_runner.measure_invariants(cfg, f0, f1))
-        elif contract.oracle.get("type") == "trace_continuity":
-            during_m.update(oracle_runner.measure_trace_continuity(cfg, f0, f1))
-        elif contract.oracle.get("type") == "fault_localization":
-            during_m.update(oracle_runner.measure_localization(cfg, ft, f0, f1))
 
         load_stats = locust_adapter.finish_background(load_proc)
         during_m["locust"] = load_stats
@@ -181,6 +187,25 @@ def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
         safety.release(experiment.experiment_id)
 
 
+def _client_side_evidence(base_ot, during_ot) -> tuple[bool, str]:
+    """遥测窗口指标之外的客户端侧强证据（任一命中即认为故障已影响行为）。
+
+    gRPC/短连接服务的 span 级 p99、错误率对部分丢包经常全为负信号
+    （TCP 重传吞掉丢包），但业务行为改变无法伪造：
+    - 故障窗内新增业务不变量违例（重复扣款）= 重试/重放真实发生；
+    - 故障对象相对观测对象吞吐同步崩塌 = 流量确实在经过故障对象时受损。
+    """
+    inv_delta = (during_ot.get("invariant_violations", 0) or 0) - \
+        (base_ot.get("invariant_violations", 0) or 0)
+    if inv_delta > 0:
+        return True, f"invariant violations +{inv_delta} vs baseline"
+    b_ot, d_ot = base_ot.get("throughput_rps", 0), during_ot.get("throughput_rps", 0)
+    if b_ot and b_ot > 1e-6 and d_ot / b_ot < 0.5:
+        return True, (f"observe-target throughput ratio {d_ot / b_ot:.2f} "
+                      f"vs fault-target")
+    return False, ""
+
+
 def _verify_effect(action, params, base_ft, during_ft, base_ot, during_ot, rec) -> tuple[bool, str]:
     if action == "POD_TERMINATION":
         ok = rec.get("pod_churn_observed", False)
@@ -192,10 +217,15 @@ def _verify_effect(action, params, base_ft, during_ft, base_ot, during_ot, rec) 
         err_up = during_ot.get("error_rate", 0) - base_ot.get("error_rate", 0)
         # 网络延迟体现在客户端 span/超时错误，服务端 handler span 不含传输时间
         ok = delta_ft >= expect or delta_ot >= expect or err_up > 0.05
-        return ok, (f"fault-target p99 delta={delta_ft:.0f}ms, "
-                    f"observe-target p99 delta={delta_ot:.0f}ms, "
-                    f"observe-target error delta={err_up:.3f} (expect p99>={expect:.0f}ms "
-                    f"or error>0.05)")
+        detail = (f"fault-target p99 delta={delta_ft:.0f}ms, "
+                  f"observe-target p99 delta={delta_ot:.0f}ms, "
+                  f"observe-target error delta={err_up:.3f} (expect p99>={expect:.0f}ms "
+                  f"or error>0.05)")
+        if not ok:
+            ev, ev_detail = _client_side_evidence(base_ot, during_ot)
+            if ev:
+                return True, f"client-side evidence: {ev_detail} ({detail})"
+        return ok, detail
     if action in ("NETWORK_LOSS", "DEPENDENCY_UNAVAILABLE"):
         err_up = during_ot.get("error_rate", 0) - base_ot.get("error_rate", 0)
         # span 数必须按窗口时长归一化（baseline/during 窗口长度不同），用吞吐速率比较；
@@ -212,10 +242,15 @@ def _verify_effect(action, params, base_ft, during_ft, base_ot, during_ot, rec) 
         loc_up = (during_ot.get("locust_window") or {}).get("error_rate", 0) - \
             (base_ot.get("locust_window") or {}).get("error_rate", 0)
         ok = err_up > 0.02 or drop > 0.5 or lat_spike or loc_up > 0.02
-        return ok, (f"upstream error delta={err_up:.3f}, "
-                    f"fault-target throughput drop={drop:.2f}, "
-                    f"observe-target p99 delta={delta_ot:.0f}ms (lat_spike={lat_spike}), "
-                    f"locust failure delta={loc_up:.3f}")
+        detail = (f"upstream error delta={err_up:.3f}, "
+                  f"fault-target throughput drop={drop:.2f}, "
+                  f"observe-target p99 delta={delta_ot:.0f}ms (lat_spike={lat_spike}), "
+                  f"locust failure delta={loc_up:.3f}")
+        if not ok:
+            ev, ev_detail = _client_side_evidence(base_ot, during_ot)
+            if ev:
+                return True, f"client-side evidence: {ev_detail} ({detail})"
+        return ok, detail
     if action in ("CPU_PRESSURE", "MEMORY_PRESSURE"):
         return True, "CR accepted (resource-level effect assumed)"
     if action == "JVM_DELAY":
