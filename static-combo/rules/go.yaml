@@ -1,0 +1,112 @@
+# rules/go.yaml — Go 语言 Semgrep 规则
+# 产出通用静态 rule_id（metadata.rule_id）与领域（metadata.category），不含任何 CNAA 契约术语
+rules:
+  # ── http_no_timeout：net/http 客户端无 Timeout ──
+  - id: go-http-client-no-timeout
+    languages: [go]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: go
+    patterns:
+      - pattern: |
+          &http.Client{}
+      - pattern-not: |
+          &http.Client{..., Timeout: $T, ...}
+    message: "http.Client literal created without Timeout"
+
+  - id: go-http-default-client-call
+    languages: [go]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: go
+    pattern-either:
+      - pattern: http.Get(...)
+      - pattern: http.Post(...)
+      - pattern: http.PostForm(...)
+      - pattern: http.Head(...)
+    message: "net/http package-level call has no timeout (uses DefaultClient)"
+
+  # ── grpc_no_timeout：gRPC Dial 无超时/无 WithBlock+Context deadline ──
+  - id: go-grpc-dial-no-timeout
+    languages: [go]
+    severity: WARNING
+    metadata:
+      rule_id: grpc_no_timeout
+      category: resilience
+      language: go
+    patterns:
+      - pattern-either:
+          - pattern: grpc.Dial($ADDR)
+          - pattern: grpc.Dial($ADDR, $OPT1)
+      - pattern-not-inside: |
+          grpc.Dial($ADDR, ..., grpc.WithBlock(), ...)
+    message: "grpc.Dial without WithBlock+context deadline"
+
+  # ── swallowed_exception：空 if err != nil 块 / error 被丢弃 ──
+  - id: go-swallow-error-empty
+    languages: [go]
+    severity: ERROR
+    metadata:
+      rule_id: swallowed_exception
+      category: resilience
+      language: go
+    pattern: |
+      if err != nil {
+      }
+    message: "empty 'if err != nil {}' block swallows error without logging"
+
+  - id: go-swallow-error-underscore
+    languages: [go]
+    severity: WARNING
+    metadata:
+      rule_id: swallowed_exception
+      category: resilience
+      language: go
+    patterns:
+      - pattern: $X, _ = $FN(...)
+      - metavariable-regex:
+          metavariable: $FN
+          regex: ".*(Dial|Send|Close|Do|Call|Flush|Write|Emit|Publish).*"
+    message: "error discarded via `_` on I/O call"
+
+  # ── unbounded_retry：for 循环内重试无上限 ──
+  - id: go-unbounded-retry-loop
+    languages: [go]
+    severity: WARNING
+    metadata:
+      rule_id: unbounded_retry
+      category: resilience
+      language: go
+    patterns:
+      - pattern: |
+          for {
+            ...
+            $CALL(...)
+            ...
+          }
+      - pattern-not-inside: |
+          for $I := ...; $I < $N; ... {
+            ...
+          }
+    message: "unbounded retry 'for { ... }' without counter/backoff limit"
+
+  # ── hardcoded_endpoint：硬编码 http/grpc 端点 ──
+  - id: go-hardcoded-endpoint
+    languages: [go]
+    severity: WARNING
+    metadata:
+      rule_id: hardcoded_endpoint
+      category: deployability
+      language: go
+    pattern-either:
+      - pattern: |
+          "http://$HOST:$PORT..."
+      - pattern: |
+          "https://$HOST:$PORT..."
+      - pattern: |
+          "grpc://$HOST:$PORT..."
+    message: "hardcoded network endpoint literal"

@@ -1,0 +1,16 @@
+# static-combo 自包含扫描清单（仅静态扫描必需字段，零 CNAA 概念）
+# system_id 仅作标签；services: {服务名: 源码目录|null}
+system_id: online-boutique
+services:
+  adservice: src/adservice
+  cartservice: src/cartservice
+  checkoutservice: src/checkoutservice
+  currencyservice: src/currencyservice
+  emailservice: src/emailservice
+  frontend: src/frontend
+  loadgenerator: src/loadgenerator
+  paymentservice: src/paymentservice
+  productcatalogservice: src/productcatalogservice
+  recommendationservice: src/recommendationservice
+  shippingservice: src/shippingservice
+  redis-cart: null

@@ -1,0 +1,29 @@
+[
+  {
+    "filename": "Combined",
+    "namespace": "main",
+    "successes": 0,
+    "failures": [
+      {
+        "msg": "replicas=1 < 2 and no HPA targets frontend",
+        "metadata": {
+          "rule_id": "single_replica_no_hpa",
+          "domain": "scalability",
+          "target": "frontend",
+          "severity": "medium",
+          "check_id": "single_replica_no_hpa"
+        }
+      },
+      {
+        "msg": "container frontend in frontend has no readinessProbe",
+        "metadata": {
+          "rule_id": "missing_readiness_probe",
+          "domain": "resilience",
+          "target": "frontend",
+          "severity": "high",
+          "check_id": "missing_readiness_probe"
+        }
+      }
+    ]
+  }
+]

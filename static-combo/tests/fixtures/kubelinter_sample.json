@@ -1,0 +1,69 @@
+{
+  "Checks": ["minimum-three-replicas", "latest-tag", "no-rolling-update-strategy", "dnsconfig-options"],
+  "Errors": [],
+  "InvalidFiles": [],
+  "Reports": [
+    {
+      "Check": "minimum-three-replicas",
+      "Diagnostic": {
+        "Message": "Deployment 'frontend' only has 1 replicas. This is fewer than the minimum 3 replicas required."
+      },
+      "Remediation": "Specify at least 3 replicas.",
+      "Object": {
+        "Metadata": {"FilePath": "/sample/manifests/frontend.yaml"},
+        "K8sObject": {
+          "Namespace": "",
+          "Name": "frontend",
+          "GroupVersionKind": {"Group": "apps", "Version": "v1", "Kind": "Deployment"}
+        }
+      }
+    },
+    {
+      "Check": "latest-tag",
+      "Diagnostic": {
+        "Message": "Image 'gcr.io/foo/bar' in container 'server' of Deployment 'frontend' uses implicit 'latest' image tag."
+      },
+      "Remediation": "Specify a image tag.",
+      "Object": {
+        "Metadata": {"FilePath": "/sample/manifests/frontend.yaml"},
+        "K8sObject": {
+          "Namespace": "",
+          "Name": "frontend",
+          "GroupVersionKind": {"Group": "apps", "Version": "v1", "Kind": "Deployment"}
+        }
+      }
+    },
+    {
+      "Check": "no-rolling-update-strategy",
+      "Diagnostic": {
+        "Message": "Deployment 'cartservice' does not have a rolling update strategy."
+      },
+      "Remediation": "Specify strategy.type as RollingUpdate.",
+      "Object": {
+        "Metadata": {"FilePath": "/sample/manifests/cartservice.yaml"},
+        "K8sObject": {
+          "Namespace": "",
+          "Name": "cartservice",
+          "GroupVersionKind": {"Group": "apps", "Version": "v1", "Kind": "Deployment"}
+        }
+      }
+    },
+    {
+      "Check": "dnsconfig-options",
+      "Diagnostic": {
+        "Message": "Object does not define any DNSConfig rules."
+      },
+      "Remediation": "Specify dnsconfig options.",
+      "Object": {
+        "Metadata": {"FilePath": "/sample/manifests/adservice.yaml"},
+        "K8sObject": {
+          "Namespace": "",
+          "Name": "adservice",
+          "GroupVersionKind": {"Group": "apps", "Version": "v1", "Kind": "Deployment"}
+        }
+      }
+    }
+  ],
+  "Summary": {"ReportsScanned": 4, "ErrorsScanned": 0},
+  "Version": "0.8.3"
+}

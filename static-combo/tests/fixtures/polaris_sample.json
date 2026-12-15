@@ -1,0 +1,111 @@
+{
+  "PolarisOutputVersion": "1.0",
+  "AuditTime": "2026-12-09T00:00:00Z",
+  "SourceType": "AuditPath",
+  "SourceName": "/sample/manifests",
+  "Score": 62,
+  "Results": [
+    {
+      "Name": "frontend",
+      "Namespace": "default",
+      "Kind": "Deployment",
+      "Results": {
+        "deploymentMissingReplicas": {
+          "ID": "deploymentMissingReplicas",
+          "Severity": "warn",
+          "Success": false,
+          "Descriptions": ["Deployment does not have an explicit replicas field"]
+        },
+        "missingPodDisruptionBudget": {
+          "ID": "missingPodDisruptionBudget",
+          "Severity": "warning",
+          "Success": false,
+          "Descriptions": ["No PodDisruptionBudget found for frontend"]
+        }
+      },
+      "PodResult": {
+        "Name": "frontend-7d9",
+        "Results": {
+          "hostPIDSet": {
+            "ID": "hostPIDSet",
+            "Severity": "danger",
+            "Success": false,
+            "Descriptions": ["Host PID should not be shared"]
+          }
+        },
+        "ContainerResults": [
+          {
+            "Name": "frontend",
+            "Results": {
+              "readinessProbeMissing": {
+                "ID": "readinessProbeMissing",
+                "Severity": "warn",
+                "Success": false,
+                "Descriptions": ["Container frontend does not have a readiness probe"]
+              },
+              "livenessProbeMissing": {
+                "ID": "livenessProbeMissing",
+                "Severity": "warn",
+                "Success": true,
+                "Descriptions": []
+              },
+              "cpuRequestsMissing": {
+                "ID": "cpuRequestsMissing",
+                "Severity": "warn",
+                "Success": true,
+                "Descriptions": []
+              },
+              "memoryRequestsMissing": {
+                "ID": "memoryRequestsMissing",
+                "Severity": "warn",
+                "Success": false,
+                "Descriptions": ["Container does not specify memory requests"]
+              },
+              "cpuLimitsMissing": {
+                "ID": "cpuLimitsMissing",
+                "Severity": "warn",
+                "Success": false,
+                "Descriptions": ["Container does not specify CPU limits"]
+              },
+              "tagNotSpecified": {
+                "ID": "tagNotSpecified",
+                "Severity": "danger",
+                "Success": false,
+                "Descriptions": ["Image tag is 'latest'"]
+              },
+              "pullPolicyNotAlways": {
+                "ID": "pullPolicyNotAlways",
+                "Severity": "warning",
+                "Success": true,
+                "Descriptions": []
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "Name": "redis-cart",
+      "Namespace": "default",
+      "Kind": "Deployment",
+      "Results": {},
+      "PodResult": {
+        "Name": "redis-cart-5b2",
+        "Results": {},
+        "ContainerResults": [
+          {
+            "Name": "redis-cart",
+            "Results": {
+              "cpuRequestsMissing": {
+                "ID": "cpuRequestsMissing",
+                "Severity": "warn",
+                "Success": false,
+                "Descriptions": ["Container does not specify CPU requests"]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

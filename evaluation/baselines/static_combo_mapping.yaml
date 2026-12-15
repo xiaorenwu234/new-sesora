@@ -1,0 +1,92 @@
+# evaluation/baselines/static_combo_mapping.yaml
+# ============================================================
+# static-combo 原生检查（通用 rule_id）→ CNAA 质量契约 的**冻结映射表**。
+# static-combo 本体完全不知道 CNAA 的存在，本文件是唯一解释层，可审计、可版本化。
+#
+# rules:    每个通用 rule_id 映射到哪个 contract_id、由哪些工具产出、PASS 是否可用于支撑 COMPLIANT。
+# contracts: 每个契约判定 COMPLIANT 时必须全部 PASS 的"完整性门控"规则集（compliant_requires）。
+#            只有门控内每条规则都被某工具显式报 PASS，且无任何映射规则 FAIL，才判 COMPLIANT。
+#            这样避免 "readiness 通过但 liveness 未通过" 被误标为 RES-004 COMPLIANT。
+# ============================================================
+version: 1
+
+rules:
+  # ── 清单层 ──
+  single_replica_no_hpa:
+    contract_id: SCA-001
+    tools: [polaris, kubelinter, conftest]
+    pass_implies_compliant: true
+  missing_readiness_probe:
+    contract_id: RES-004
+    tools: [polaris, kubelinter, conftest]
+    pass_implies_compliant: true
+  missing_liveness_probe:
+    contract_id: RES-004
+    tools: [polaris, kubelinter, conftest]
+    pass_implies_compliant: true
+  missing_resource_requests:
+    contract_id: SCA-002
+    tools: [polaris, kubelinter, conftest]
+    pass_implies_compliant: true
+  missing_resource_limits:
+    contract_id: SCA-002
+    tools: [polaris, kubelinter, conftest]
+    pass_implies_compliant: true
+  unpinned_image_tag:
+    contract_id: DEP-001
+    tools: [polaris, kubelinter, conftest]
+    pass_implies_compliant: true
+  pull_policy_not_always:
+    contract_id: DEP-001
+    tools: [polaris]
+    pass_implies_compliant: true
+  missing_rolling_update_params:
+    contract_id: DEP-001
+    tools: [kubelinter, conftest]
+    pass_implies_compliant: false   # 仅贡献 FAIL 证据，不作为 COMPLIANT 门控
+  hostpath_volume_mount:
+    contract_id: SCA-003
+    tools: [kubelinter, conftest]
+    pass_implies_compliant: false   # 静态"未命中"不代表无本地卷依赖
+  no_prestop_short_grace:
+    contract_id: DEP-002
+    tools: [conftest]
+    pass_implies_compliant: false
+  # missing_pdb 目前无对应 CNAA 契约，暂不映射（不写入 rules 即被忽略，仅保留在 raw）
+
+  # ── 源码层（Semgrep 只能报 FAIL，绝不因未命中判 COMPLIANT）──
+  http_no_timeout:
+    contract_id: RES-001
+    tools: [semgrep]
+    pass_implies_compliant: false
+  grpc_no_timeout:
+    contract_id: RES-001
+    tools: [semgrep]
+    pass_implies_compliant: false
+  swallowed_exception:
+    contract_id: RES-002
+    tools: [semgrep]
+    pass_implies_compliant: false
+  silent_error_return:
+    contract_id: OBS-002
+    tools: [semgrep]
+    pass_implies_compliant: false
+  unbounded_retry:
+    contract_id: RES-003
+    tools: [semgrep]
+    pass_implies_compliant: false
+  hardcoded_endpoint:
+    contract_id: DEP-003
+    tools: [semgrep]
+    pass_implies_compliant: false
+
+contracts:
+  # 纯部署清单闭环：静态工具可给出 COMPLIANT 的契约集
+  RES-004:
+    compliant_requires: [missing_readiness_probe, missing_liveness_probe]
+  SCA-001:
+    compliant_requires: [single_replica_no_hpa]
+  SCA-002:
+    compliant_requires: [missing_resource_requests, missing_resource_limits]
+  DEP-001:
+    compliant_requires: [unpinned_image_tag, pull_policy_not_always]

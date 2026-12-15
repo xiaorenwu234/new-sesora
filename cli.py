@@ -179,7 +179,17 @@ def cmd_evaluate(args):
         runs = dict(kv.split("=", 1) for kv in args.runs)
         print(json.dumps(compare_strategies(runs, args.budget), ensure_ascii=False, indent=2))
     elif action == "baseline":
-        if args.type == "static":
+        if args.type == "static-combo":
+            from evaluation.baselines.static_combo_adapter import run as run_static_combo
+            if not args.static_report:
+                print("--type static-combo 需要 --static-report 指定 static-combo 输出")
+                return 2
+            r = run_static_combo(args.static_report, profile_path=args.profile,
+                                 mapping_path=args.mapping)
+            a = r["audit"]
+            print(f"static-combo 基线: VIOLATED={a['violated']} COMPLIANT={a['compliant']} "
+                  f"supported_pairs={a['supported_pairs']} -> {r['_path']}")
+        elif args.type == "static":
             from evaluation.baselines.static_runner.runner import run_static_baseline
             r = run_static_baseline(cfg, profile_path=args.profile, run_id=args.run_id)
             print(f"静态基线: {len(r['compliance_findings'])} findings -> {r['_path']}")
@@ -277,7 +287,10 @@ def main():
     s.add_argument("--runs", nargs="+", required=True, help="name=run_dir ...")
     s.add_argument("--budget", type=int, default=None)
     b = esp.add_parser("baseline", help="运行独立基线")
-    b.add_argument("--type", choices=["static", "dynamic"], required=True)
+    b.add_argument("--type", choices=["static", "dynamic", "static-combo"], required=True)
+    b.add_argument("--static-report", default=None,
+                   help="static-combo 的 run 目录或 static_report.json（--type static-combo 时必填）")
+    b.add_argument("--mapping", default=None, help="static-combo 映射表 YAML（可选）")
     b.add_argument("--seed", type=int, default=42)
     b.add_argument("--n", type=int, default=None)
     a = esp.add_parser("ablation", help="运行消融变体")

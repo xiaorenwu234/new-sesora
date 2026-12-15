@@ -1,0 +1,61 @@
+{
+  "results": [
+    {
+      "check_id": "rules.go.go-grpc-dial-no-timeout",
+      "path": "/repo/src/checkoutservice/main.go",
+      "start": {"line": 88, "col": 10},
+      "end": {"line": 88, "col": 55},
+      "extra": {
+        "message": "grpc.Dial without WithBlock+context deadline",
+        "severity": "WARNING",
+        "metadata": {"rule_id": "grpc_no_timeout", "category": "resilience", "language": "go"}
+      }
+    },
+    {
+      "check_id": "rules.go.go-http-client-no-timeout",
+      "path": "/repo/src/frontend/cmd/server.go",
+      "start": {"line": 42, "col": 4},
+      "end": {"line": 42, "col": 30},
+      "extra": {
+        "message": "http.Client literal created without Timeout",
+        "severity": "WARNING",
+        "metadata": {"rule_id": "http_no_timeout", "category": "resilience", "language": "go"}
+      }
+    },
+    {
+      "check_id": "rules.java.java-empty-catch",
+      "path": "/repo/ts-order-service/src/main/java/order/OrderService.java",
+      "start": {"line": 210, "col": 8},
+      "end": {"line": 212, "col": 9},
+      "extra": {
+        "message": "empty catch swallows exception",
+        "severity": "ERROR",
+        "metadata": {"rule_id": "swallowed_exception", "category": "resilience", "language": "java"}
+      }
+    },
+    {
+      "check_id": "rules.python.py-requests-no-timeout",
+      "path": "/repo/src/loadgenerator/locustfile.py",
+      "start": {"line": 65, "col": 12},
+      "end": {"line": 65, "col": 80},
+      "extra": {
+        "message": "requests call without explicit timeout",
+        "severity": "WARNING",
+        "metadata": {"rule_id": "http_no_timeout", "category": "resilience", "language": "python"}
+      }
+    },
+    {
+      "check_id": "rules.go.go-hardcoded-endpoint",
+      "path": "/repo/src/frontend/main.go",
+      "start": {"line": 21, "col": 1},
+      "end": {"line": 21, "col": 60},
+      "extra": {
+        "message": "hardcoded network endpoint literal",
+        "severity": "WARNING",
+        "metadata": {"rule_id": "hardcoded_endpoint", "category": "deployability", "language": "go"}
+      }
+    }
+  ],
+  "errors": [],
+  "stats": {"ok": 5, "failed": 0}
+}

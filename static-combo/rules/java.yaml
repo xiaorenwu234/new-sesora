@@ -1,0 +1,123 @@
+# rules/java.yaml — Java 语言 Semgrep 规则
+# 产出通用静态 rule_id（metadata.rule_id）与领域（metadata.category），不含任何 CNAA 契约术语
+rules:
+  # ── http_no_timeout：RestTemplate 未配置超时 ──
+  - id: java-resttemplate-no-timeout
+    languages: [java]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: java
+    patterns:
+      - pattern-either:
+          - pattern: new RestTemplate()
+          - pattern: $RB.build()
+      - metavariable-regex:
+          metavariable: $RB
+          regex: ".*RestTemplateBuilder.*"
+    message: "RestTemplate created without requestFactory timeout"
+
+  # ── http_no_timeout：WebClient 无 timeout ──
+  - id: java-webclient-no-timeout
+    languages: [java]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: java
+    patterns:
+      - pattern: WebClient.create($URL)
+      - pattern-not: |
+          WebClient.builder(...).clientConnector(...).build(...)
+    message: "WebClient.create() without custom HttpClient timeout"
+
+  # ── http_no_timeout：OkHttp 无 timeout ──
+  - id: java-okhttp-no-timeout
+    languages: [java]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: java
+    patterns:
+      - pattern: new OkHttpClient()
+      - pattern-not-inside: |
+          new OkHttpClient.Builder().connectTimeout(...).readTimeout(...).build()
+    message: "OkHttpClient without explicit connect/read timeouts"
+
+  # ── grpc_no_timeout：gRPC ManagedChannelBuilder 无 deadline/interceptor ──
+  - id: java-grpc-channel-no-timeout
+    languages: [java]
+    severity: WARNING
+    metadata:
+      rule_id: grpc_no_timeout
+      category: resilience
+      language: java
+    patterns:
+      - pattern: ManagedChannelBuilder.forAddress(...).build()
+      - pattern-not-inside: |
+          ManagedChannelBuilder.forAddress(...).intercept(...).build()
+    message: "gRPC ManagedChannel without deadline-setting interceptor"
+
+  # ── unbounded_retry：@Retryable 未设置 maxAttempts ──
+  - id: java-retryable-no-max-attempts
+    languages: [java]
+    severity: WARNING
+    metadata:
+      rule_id: unbounded_retry
+      category: resilience
+      language: java
+    patterns:
+      - pattern: |
+          @Retryable(...)
+          $RET $METHOD(...) { ... }
+      - pattern-not: |
+          @Retryable(..., maxAttempts = $N, ...)
+          $RET $METHOD(...) { ... }
+    message: "@Retryable without explicit maxAttempts"
+
+  # ── swallowed_exception：空 catch 块 ──
+  - id: java-empty-catch
+    languages: [java]
+    severity: ERROR
+    metadata:
+      rule_id: swallowed_exception
+      category: resilience
+      language: java
+    pattern-either:
+      - pattern: |
+          try { ... } catch ($TYPE $E) { }
+      - pattern: |
+          try { ... } catch ($TYPE $E) { $E.printStackTrace(); }
+    message: "empty or printStackTrace-only catch swallows exception without logging"
+
+  # ── silent_error_return：catch 后立即 return 无日志 ──
+  - id: java-catch-return-null
+    languages: [java]
+    severity: WARNING
+    metadata:
+      rule_id: silent_error_return
+      category: observability
+      language: java
+    pattern: |
+      try { ... } catch ($TYPE $E) { return null; }
+    message: "catch returns null without logging"
+
+  # ── hardcoded_endpoint：硬编码 http URL 字面量 ──
+  - id: java-hardcoded-url
+    languages: [java]
+    severity: WARNING
+    metadata:
+      rule_id: hardcoded_endpoint
+      category: deployability
+      language: java
+    patterns:
+      - pattern-either:
+          - pattern: "\"http://$HOST:$PORT...\""
+          - pattern: "\"https://$HOST:$PORT...\""
+          - pattern: "\"grpc://$HOST:$PORT...\""
+      - metavariable-regex:
+          metavariable: $HOST
+          regex: "^(?!.*\\$\\{).*"
+    message: "hardcoded network endpoint literal"

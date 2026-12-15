@@ -1,0 +1,32 @@
+# static-combo 自包含扫描清单（仅静态扫描必需字段，零 CNAA 概念）
+# system_id 仅作标签；services: {服务名: 源码目录|null}
+system_id: otel-demo-full
+services:
+  accounting: src/accounting
+  ad: src/ad
+  agent: src/agent
+  astronomy-db: null
+  cart: src/cart
+  chatbot: src/chatbot
+  checkout: src/checkout
+  currency: src/currency
+  email: src/email
+  flagd: null
+  fraud-detection: src/fraud-detection
+  frontend: src/frontend
+  frontend-proxy: src/frontend-proxy
+  grafana: null
+  image-provider: src/image-provider
+  jaeger: null
+  kafka: null
+  load-generator: src/load-generator
+  mcp: src/mcp
+  opamp-server: src/opamp-server
+  payment: src/payment
+  product-catalog: src/product-catalog
+  prometheus: null
+  quote: src/quote
+  recommendation: src/recommendation
+  shipping: src/shipping
+  telemetry-docs: src/telemetry-docs
+  valkey-cart: null

@@ -1,0 +1,33 @@
+target_system: online-boutique
+systems:
+  online-boutique:
+    manifest_dir: /home/xueht/new-sesora/example/microservices-demo/kubernetes-manifests
+    repo_path: /home/xueht/new-sesora/example/microservices-demo
+    suite: suites/online_boutique.yaml
+  otel-demo-full:
+    manifest_dir: /home/xueht/new-sesora/static-combo/manifests/otel-demo-full
+    repo_path: /home/xueht/new-sesora/example/opentelemetry-demo
+    suite: suites/otel_demo_full.yaml
+  train_ticket:
+    manifest_dir: /home/xueht/new-sesora/static-combo/manifests/train-ticket
+    repo_path: /home/xueht/new-sesora/example/train-ticket
+    suite: suites/train_ticket.yaml
+tools:
+  polaris:
+    executable: polaris
+    timeout_s: 120
+  kubelinter:
+    executable: kubelinter
+    timeout_s: 120
+  conftest:
+    executable: conftest
+    timeout_s: 60
+    policy_dir: policies/combo.rego
+    combine: true
+  semgrep:
+    executable: semgrep
+    timeout_s: 600
+    rules_dir: rules/
+    max_memory_mb: 2048
+output:
+  run_dir: runs

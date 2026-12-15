@@ -1,0 +1,96 @@
+# rules/csharp.yaml — C# / .NET Semgrep 规则
+# 产出通用静态 rule_id（metadata.rule_id）与领域（metadata.category），不含任何 CNAA 契约术语
+rules:
+  # ── http_no_timeout：new HttpClient() 未设置 Timeout ──
+  - id: cs-httpclient-no-timeout
+    languages: [csharp]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: csharp
+    patterns:
+      - pattern-either:
+          - pattern: new HttpClient()
+          - pattern: new HttpClient(...)
+      - pattern-not-inside: |
+          var $C = new HttpClient(...);
+          ...
+          $C.Timeout = ...;
+    message: "HttpClient created without explicit Timeout"
+
+  # ── http_no_timeout：RestSharp 无 timeout ──
+  - id: cs-restsharp-no-timeout
+    languages: [csharp]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: csharp
+    patterns:
+      - pattern: new RestClient($URL)
+      - pattern-not: new RestClient($URL, $OPTS)
+    message: "RestSharp RestClient without options"
+
+  # ── grpc_no_timeout：GrpcChannel 无 deadline/CallOptions ──
+  - id: cs-grpc-channel-no-deadline
+    languages: [csharp]
+    severity: WARNING
+    metadata:
+      rule_id: grpc_no_timeout
+      category: resilience
+      language: csharp
+    patterns:
+      - pattern: GrpcChannel.ForAddress($URL)
+      - pattern-not: GrpcChannel.ForAddress($URL, $OPTS)
+    message: "GrpcChannel.ForAddress without HttpOptions/CallOptions deadline"
+
+  # ── swallowed_exception：空 catch ──
+  - id: cs-empty-catch
+    languages: [csharp]
+    severity: ERROR
+    metadata:
+      rule_id: swallowed_exception
+      category: resilience
+      language: csharp
+    pattern-either:
+      - pattern: |
+          try { ... } catch { }
+      - pattern: |
+          try { ... } catch ($E) { }
+      - pattern: |
+          try { ... } catch (Exception $E) { }
+    message: "empty catch swallows exception without logging"
+
+  # ── silent_error_return：仅吞异常后 return 默认值 ──
+  - id: cs-catch-return-default
+    languages: [csharp]
+    severity: WARNING
+    metadata:
+      rule_id: silent_error_return
+      category: observability
+      language: csharp
+    pattern: |
+      try { ... } catch ($TYPE $E) { return null; }
+    message: "catch returns null without logging"
+
+  # ── hardcoded_endpoint：硬编码 http/grpc 端点 ──
+  - id: cs-hardcoded-endpoint
+    languages: [csharp]
+    severity: WARNING
+    metadata:
+      rule_id: hardcoded_endpoint
+      category: deployability
+      language: csharp
+    patterns:
+      - pattern-either:
+          - pattern: |
+              "http://$HOST:$PORT..."
+          - pattern: |
+              "https://$HOST:$PORT..."
+          - pattern: |
+              "grpc://$HOST:$PORT..."
+      - metavariable-regex:
+          metavariable: $HOST
+          regex: "^(?!.*(localhost|127\\.0\\.0\\.1|example)).*"
+    message: "hardcoded network endpoint literal"

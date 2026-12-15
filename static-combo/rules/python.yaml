@@ -1,0 +1,135 @@
+# rules/python.yaml — Python 语言 Semgrep 规则
+# 产出通用静态 rule_id（metadata.rule_id）与领域（metadata.category），不含任何 CNAA 契约术语
+rules:
+  # ── http_no_timeout：requests.* 未传 timeout ──
+  - id: py-requests-no-timeout
+    languages: [python]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: python
+    patterns:
+      - pattern-either:
+          - pattern: requests.get(...)
+          - pattern: requests.post(...)
+          - pattern: requests.put(...)
+          - pattern: requests.delete(...)
+          - pattern: requests.head(...)
+          - pattern: requests.request(...)
+          - pattern: requests.Session().$M(...)
+      - pattern-not: requests.$M(..., timeout=$T, ...)
+      - pattern-not: requests.$M(..., timeout=($C, $R), ...)
+    message: "requests call without explicit timeout"
+
+  # ── http_no_timeout：urllib.urlopen 无超时 ──
+  - id: py-urllib-no-timeout
+    languages: [python]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: python
+    patterns:
+      - pattern-either:
+          - pattern: urllib.request.urlopen($URL)
+          - pattern: urlopen($URL)
+      - pattern-not: urllib.request.urlopen(..., timeout=$T)
+      - pattern-not: urlopen(..., timeout=$T)
+    message: "urllib.urlopen without timeout"
+
+  # ── grpc_no_timeout：gRPC stub 调用无 timeout/deadline ──
+  - id: py-grpc-call-no-timeout
+    languages: [python]
+    severity: WARNING
+    metadata:
+      rule_id: grpc_no_timeout
+      category: resilience
+      language: python
+    patterns:
+      - pattern: $STUB.$METHOD(...)
+      - metavariable-regex:
+          metavariable: $STUB
+          regex: ".*(stub|client|channel|_pb2).*"
+      - pattern-not: $STUB.$METHOD(..., timeout=$T, ...)
+      - pattern-not: $STUB.$METHOD(..., deadline=$D, ...)
+    message: "gRPC stub call without timeout/deadline"
+
+  # ── swallowed_exception：except ... : pass ──
+  - id: py-except-pass
+    languages: [python]
+    severity: ERROR
+    metadata:
+      rule_id: swallowed_exception
+      category: resilience
+      language: python
+    pattern-either:
+      - pattern: |
+          try:
+            ...
+          except $E:
+            pass
+      - pattern: |
+          try:
+            ...
+          except:
+            pass
+    message: "bare except: pass swallows exception without logging"
+
+  # ── silent_error_return：except 只有 continue 无 log ──
+  - id: py-except-continue
+    languages: [python]
+    severity: WARNING
+    metadata:
+      rule_id: silent_error_return
+      category: observability
+      language: python
+    pattern: |
+      try:
+        ...
+      except $E:
+        continue
+    message: "except → continue without logging"
+
+  # ── unbounded_retry：while True 无 break/上限 ──
+  - id: py-while-true-no-break
+    languages: [python]
+    severity: WARNING
+    metadata:
+      rule_id: unbounded_retry
+      category: resilience
+      language: python
+    patterns:
+      - pattern: |
+          while True:
+            ...
+      - pattern-not-inside: |
+          for $I in range($N):
+            ...
+      - pattern-not-inside: |
+          while True:
+            ...
+            break
+            ...
+    message: "'while True:' without break/upper bound may retry unboundedly"
+
+  # ── hardcoded_endpoint：硬编码 http/grpc 端点 ──
+  - id: py-hardcoded-endpoint
+    languages: [python]
+    severity: WARNING
+    metadata:
+      rule_id: hardcoded_endpoint
+      category: deployability
+      language: python
+    patterns:
+      - pattern-either:
+          - pattern: |
+              "http://$HOST:$PORT..."
+          - pattern: |
+              "https://$HOST:$PORT..."
+          - pattern: |
+              "grpc://$HOST:$PORT..."
+      - metavariable-regex:
+          metavariable: $HOST
+          regex: "^(?!.*(localhost|127\\.0\\.0\\.1|example)).*"
+    message: "hardcoded network endpoint literal"

@@ -1,0 +1,102 @@
+# rules/js_ts.yaml — JavaScript / TypeScript Semgrep 规则
+# 产出通用静态 rule_id（metadata.rule_id）与领域（metadata.category），不含任何 CNAA 契约术语
+rules:
+  # ── http_no_timeout：axios 无 timeout ──
+  - id: js-axios-no-timeout
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: js_ts
+    patterns:
+      - pattern-either:
+          - pattern: "axios.$M(...)"
+          - pattern: "axios($URL, ...)"
+      - pattern-not: "axios.$M(..., { ..., timeout: $T, ... }, ...)"
+      - pattern-not: "axios($URL, { ..., timeout: $T, ... }, ...)"
+    message: "axios call without explicit timeout"
+
+  # ── http_no_timeout：fetch 无 AbortSignal/timeout ──
+  - id: js-fetch-no-timeout
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata:
+      rule_id: http_no_timeout
+      category: resilience
+      language: js_ts
+    patterns:
+      - pattern: "fetch($URL, ...)"
+      - pattern-not: "fetch($URL, { ..., signal: $SIG, ... })"
+      - pattern-not-inside: |
+          const $CTRL = new AbortController();
+          ...
+          fetch($URL, { ..., signal: $CTRL.signal, ... });
+    message: "fetch without AbortSignal/timeout"
+
+  # ── grpc_no_timeout：grpc-js 无 deadline ──
+  - id: js-grpc-no-deadline
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata:
+      rule_id: grpc_no_timeout
+      category: resilience
+      language: js_ts
+    patterns:
+      - pattern: "$CLIENT.$METHOD($REQ, $CB)"
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: "^(?:makeUnaryRequest|makeClientStreamRequest|makeServerStreamRequest|$(?!.*(close|end|destroy)).*)$"
+      - pattern-not: "$CLIENT.$METHOD($REQ, $META, $OPTS, $CB)"
+    message: "grpc-js client call without metadata/options deadline"
+
+  # ── swallowed_exception：空 catch ──
+  - id: js-empty-catch
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata:
+      rule_id: swallowed_exception
+      category: resilience
+      language: js_ts
+    pattern-either:
+      - pattern: |
+          try { ... } catch ($E) { }
+      - pattern: |
+          try { ... } catch { }
+      - pattern: ".catch(() => {})"
+      - pattern: ".catch((_) => {})"
+      - pattern: ".catch((e) => {})"
+    message: "empty catch swallows exception without logging"
+
+  # ── silent_error_return：catch 中 return 但无 log ──
+  - id: js-catch-silent-return
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata:
+      rule_id: silent_error_return
+      category: observability
+      language: js_ts
+    pattern: |
+      try { ... } catch ($E) { return $X; }
+    message: "catch returns silently without logging"
+
+  # ── hardcoded_endpoint：硬编码 http/grpc 端点 ──
+  - id: js-hardcoded-endpoint
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata:
+      rule_id: hardcoded_endpoint
+      category: deployability
+      language: js_ts
+    patterns:
+      - pattern-either:
+          - pattern: |
+              "http://$HOST:$PORT..."
+          - pattern: |
+              "https://$HOST:$PORT..."
+          - pattern: |
+              "grpc://$HOST:$PORT..."
+      - metavariable-regex:
+          metavariable: $HOST
+          regex: "^(?!.*(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|example)).*"
+    message: "hardcoded network endpoint literal"
