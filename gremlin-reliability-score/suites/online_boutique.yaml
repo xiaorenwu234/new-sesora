@@ -1,0 +1,47 @@
+# Online Boutique Test Suite（对标 Gremlin 默认 Recommended Test Suite）
+system_id: online-boutique
+namespace: online-boutique
+
+# Detected Risk 检查集（留空用默认）。Gremlin: 每项 0/100。
+detected_risk_checks:
+  - replica_redundancy
+  - resource_limits
+  - health_probes
+  - pod_disruption_budget
+  - autoscaling
+  - node_spread
+
+services:
+  - {name: frontend, role: application, critical: true,
+     health_check: {type: http, url: "http://192.168.5.51:31216/"},
+     dependencies: [adservice, cartservice, currencyservice, productcatalogservice, recommendationservice, shippingservice, checkoutservice]}
+  - {name: checkoutservice, role: application, critical: true,
+     dependencies: [paymentservice, shippingservice, emailservice, cartservice, currencyservice, productcatalogservice]}
+  - {name: cartservice, role: application, critical: true, dependencies: [redis-cart]}
+  - {name: productcatalogservice, role: application, critical: true, dependencies: []}
+  - {name: currencyservice, role: application, critical: true, dependencies: []}
+  - {name: paymentservice, role: application, critical: true, dependencies: []}
+  - {name: shippingservice, role: application, critical: true, dependencies: []}
+  - {name: emailservice, role: application, dependencies: []}
+  - {name: adservice, role: application, dependencies: []}
+  - {name: recommendationservice, role: application, dependencies: [productcatalogservice]}
+  - {name: redis-cart, role: stateful, dependencies: []}
+  - {name: loadgenerator, role: infra, dependencies: []}
+
+# 动态测试目标（bound 运行时长：仅对代表性服务注入；未列服务该类测试不进分母）。
+dynamic_tests:
+  redundancy:
+    tests: [pod_failure, host_failure, zone_failure]
+    targets: [frontend, checkoutservice, productcatalogservice, cartservice, recommendationservice]
+  scalability:
+    tests: [cpu_pressure, memory_pressure, autoscaling]
+    targets: [frontend, productcatalogservice]
+  dependencies:
+    tests: [dependency_latency, dependency_failure]
+    targets: [frontend, checkoutservice, recommendationservice, cartservice]
+
+# Extra Credit 附加 Scenario（含健康检查、成功即 +1，封顶 10，周重置）
+# as_test: true 时结果归入 Category.OTHER 参与主分母计算（对应 Gremlin 自定义 Test Suite 中的 Other 类别）
+extra_scenarios:
+  - {name: frontend-extra-pod-resilience, service: frontend, test: pod_failure}
+  - {name: frontend-cascade-resilience, service: frontend, test: dependency_failure, as_test: true}

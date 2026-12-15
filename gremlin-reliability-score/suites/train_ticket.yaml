@@ -1,0 +1,40 @@
+# TrainTicket Test Suite（Java Spring Cloud，代表性子集）
+system_id: train-ticket
+namespace: train-ticket
+
+detected_risk_checks:
+  - replica_redundancy
+  - resource_limits
+  - health_probes
+  - pod_disruption_budget
+  - autoscaling
+  - node_spread
+
+services:
+  - {name: ts-ui-dashboard, role: application, critical: true, dependencies: [ts-gateway-service]}
+  - {name: ts-gateway-service, role: application, critical: true, dependencies: [ts-user-service]}
+  - {name: ts-user-service, role: application, critical: true, dependencies: []}
+  - {name: ts-auth-service, role: application, critical: true, dependencies: []}
+  - {name: ts-order-service, role: application, critical: true, dependencies: []}
+  - {name: ts-travel-service, role: application, critical: true, dependencies: []}
+  - {name: ts-station-service, role: application, dependencies: []}
+  - {name: ts-ticket-office-service, role: application, dependencies: []}
+  - {name: ts-contacts-service, role: application, dependencies: []}
+  - {name: ts-basic-service, role: application, dependencies: []}
+  - {name: nacos, role: stateful, dependencies: []}
+  - {name: tsdb-mysql, role: stateful, dependencies: []}
+  - {name: rabbitmq, role: stateful, dependencies: []}
+
+dynamic_tests:
+  redundancy:
+    tests: [pod_failure, host_failure, zone_failure]
+    targets: [ts-gateway-service, ts-user-service, ts-order-service, ts-travel-service]
+  scalability:
+    tests: [cpu_pressure, memory_pressure, autoscaling]
+    targets: [ts-user-service, ts-order-service]
+  dependencies:
+    tests: [dependency_latency, dependency_failure]
+    targets: [ts-ui-dashboard, ts-gateway-service]
+
+extra_scenarios:
+  - {name: ts-gateway-extra-pod-resilience, service: ts-gateway-service, test: pod_failure}

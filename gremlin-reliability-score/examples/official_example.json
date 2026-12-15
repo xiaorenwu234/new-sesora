@@ -1,0 +1,23 @@
+{
+  "_comment": "Gremlin 官方博客 how-gremlins-reliability-score-works 中的算例：3 个适用类别，Redundancy 类含 Host(passed=100) 与 Zone(failed=50) 两个测试 -> 类别分 (50+100)/2=75；每类别权重 100/3≈33.33；Redundancy 贡献 33.33*0.75≈25(文档示例用 33 得 24.75)。此 fixture 用于离线校准 scoring.py 严格对齐官方。",
+  "service": "example-service",
+  "namespace": "default",
+  "ref_now": 1700000000,
+  "extra_credit": 0,
+  "tests": [
+    {"test_id": "host-failure", "name": "Host Failure", "category": "Redundancy", "service": "example-service", "status": "PASSED", "last_run_at": 1699900000},
+    {"test_id": "zone-failure", "name": "Zone Failure", "category": "Redundancy", "service": "example-service", "status": "FAILED", "last_run_at": 1699900000},
+    {"test_id": "cpu-scaling", "name": "CPU Autoscaling", "category": "Scalability", "service": "example-service", "status": "PASSED", "last_run_at": 1699900000},
+    {"test_id": "mem-scaling", "name": "Memory Autoscaling", "category": "Scalability", "service": "example-service", "status": "PASSED", "last_run_at": 1699900000},
+    {"test_id": "dep-latency", "name": "Dependency Latency", "category": "Dependencies", "service": "example-service", "status": "NOT_RUN", "last_run_at": 0}
+  ],
+  "expected": {
+    "applicable_categories": ["Detected Risks", "Redundancy", "Scalability", "Dependencies"],
+    "note": "此 fixture 无 Detected Risks 测试，实际适用类别为 Redundancy/Scalability/Dependencies 三个",
+    "redundancy_score": 75.0,
+    "scalability_score": 100.0,
+    "dependencies_score": 0.0,
+    "weight": 33.333333,
+    "base_score": 58.333333
+  }
+}

@@ -1,0 +1,52 @@
+# Gremlin Reliability Score 复现全局配置
+# 所有集群操作走 kubectl / ChaosBlade CR 子进程（自包含，不依赖 python k8s client）
+
+kubeconfig: /home/xueht/new-sesora/kubeconfig
+kubectl_bin: kubectl
+
+# 目标应用（逐个测试；跑哪个才启动哪个，规避单 worker 节点 CPU 饱和）
+systems:
+  online-boutique:
+    namespace: online-boutique
+    suite: suites/online_boutique.yaml
+    # 前端健康检查入口（NodePort）；集群 HTTP 探测优先用 in-cluster curl（见 healthcheck）
+    http_probe_url: http://192.168.5.51:31216/
+  otel-demo-full:
+    namespace: otel-demo-full
+    suite: suites/otel_demo_full.yaml
+    http_probe_url: null   # 无 NodePort，走 in-cluster port-forward 探测 frontend-proxy:8080
+  train-ticket:
+    namespace: train-ticket
+    suite: suites/train_ticket.yaml
+    http_probe_url: null   # 无对外入口，走 in-cluster exec curl 探测 ts-user-service:8080
+
+# 集群拓扑事实（用于判定 Host/Zone 冗余测试是否适用）
+cluster:
+  worker_nodes: [dell-52]        # dell-51 为 control-plane(taint NoSchedule)，业务不可调度
+  zones: [zone-a]                # 单 zone 裸集群：跨 zone 测试一律 NOT_APPLICABLE
+
+# 健康检查（Gremlin Health Checks 语义：故障窗内不健康即测试 FAILED）
+healthcheck:
+  method: in_cluster_exec        # in_cluster_exec | http_url | pod_ready
+  probe_container: ""            # 留空则用被测 pod 自身 exec 探测
+  http_path: /                    # 部分服务无 / 健康端点，suite 内可按服务覆盖
+  interval_s: 2
+  timeout_s: 3
+  # 无 HTTP 健康端点的服务，退化为 pod Ready 条件 + Service Endpoints 非空判定
+
+# 故障注入参数（安全边界）
+injection:
+  chaosblade_namespace: chaosblade
+  cr_prefix: rs                   # 本项目创建的 ChaosBlade CR 统一 rs- 前缀，便于 cleanup
+  max_fault_duration_s: 60
+  observe_window_s: 30            # 注入后观测健康状态的时间窗
+  recovery_wait_s: 30             # revert 后等待恢复的时间
+  max_affected_pods: 1
+  # 网络类注入必须匹配 targetPort（tc 作用于 pod netns），见 injection.py 注释
+  network:
+    delay_ms: 500
+    loss_percent: 60
+
+output_dir: runs
+expiry_days: 30                   # Passed -> Expired 阈值。官方文档正文写 "past week"，表格/更新段写 "a month"，存在自相矛盾，本项目取 30 天。可用 recompute 命令触发衰减。
+extra_credit_enabled: true        # 对应 Gremlin Company Settings: Allow Extra Credit

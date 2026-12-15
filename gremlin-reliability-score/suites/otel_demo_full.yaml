@@ -1,0 +1,46 @@
+# OpenTelemetry Demo (full) Test Suite
+system_id: otel-demo-full
+namespace: otel-demo-full
+
+detected_risk_checks:
+  - replica_redundancy
+  - resource_limits
+  - health_probes
+  - pod_disruption_budget
+  - autoscaling
+  - node_spread
+
+services:
+  - {name: frontend-proxy, role: application, critical: true, dependencies: [frontend]}
+  - {name: frontend, role: application, critical: true,
+     dependencies: [product-catalog, ad, cart, currency, recommendation, quote, shipping]}
+  - {name: product-catalog, role: application, critical: true, dependencies: []}
+  - {name: checkout, role: application, critical: true, dependencies: [payment, shipping, email, cart, currency]}
+  - {name: recommendation, role: application, dependencies: [product-catalog]}
+  - {name: quote, role: application, dependencies: [shipping]}
+  - {name: cart, role: application, dependencies: [valkey-cart]}
+  - {name: currency, role: application, dependencies: []}
+  - {name: payment, role: application, dependencies: []}
+  - {name: shipping, role: application, dependencies: []}
+  - {name: email, role: application, dependencies: []}
+  - {name: ad, role: application, dependencies: []}
+  - {name: accounting, role: application, dependencies: [kafka]}
+  - {name: fraud-detection, role: application, dependencies: [kafka]}
+  - {name: valkey-cart, role: stateful, dependencies: []}
+  - {name: kafka, role: stateful, dependencies: []}
+  - {name: flagd, role: infra, dependencies: []}
+  - {name: load-generator, role: infra, dependencies: []}
+
+dynamic_tests:
+  redundancy:
+    tests: [pod_failure, host_failure, zone_failure]
+    targets: [frontend-proxy, frontend, checkout, product-catalog, cart]
+  scalability:
+    tests: [cpu_pressure, memory_pressure, autoscaling]
+    targets: [frontend, product-catalog]
+  dependencies:
+    tests: [dependency_latency, dependency_failure]
+    targets: [frontend-proxy, frontend, checkout, recommendation, cart]
+
+extra_scenarios:
+  - {name: frontend-proxy-extra-pod-resilience, service: frontend-proxy, test: pod_failure}

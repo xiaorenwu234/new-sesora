@@ -1,0 +1,3 @@
+# Gremlin Reliability Score 复现项目依赖（保持精简，注入/k8s 均走 kubectl、chaosblade 子进程）
+PyYAML>=6.0
+requests>=2.31
