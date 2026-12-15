@@ -1,0 +1,1749 @@
+{
+  "system_id": "online-boutique",
+  "namespace": "online-boutique",
+  "run_id": "full-03",
+  "generated_at": 1796642264.604236,
+  "scoring": "Gremlin Reliability Score (0-100, Extra Credit 可超 100)",
+  "status_score_table": {
+    "PASSED": 100,
+    "EXPIRED": 75,
+    "FAILED": 50,
+    "NOT_RUN": 0,
+    "ATTEMPTED/NOT_APPLICABLE": "不计入"
+  },
+  "system_average_score": 51.46,
+  "service_count": 12,
+  "services": [
+    {
+      "service": "frontend",
+      "namespace": "online-boutique",
+      "base_score": 72.5,
+      "extra_credit": 0,
+      "total_score": 72.5,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 25.0,
+          "contribution": 10.0,
+          "tests": [
+            "frontend:risk:replica_redundancy",
+            "frontend:risk:resource_limits",
+            "frontend:risk:health_probes",
+            "frontend:risk:pod_disruption_budget",
+            "frontend:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 50.0,
+          "weight": 25.0,
+          "contribution": 12.5,
+          "tests": [
+            "frontend:pod_failure"
+          ]
+        },
+        {
+          "category": "Scalability",
+          "score": 100.0,
+          "weight": 25.0,
+          "contribution": 25.0,
+          "tests": [
+            "frontend:cpu_pressure",
+            "frontend:memory_pressure"
+          ]
+        },
+        {
+          "category": "Dependencies",
+          "score": 100.0,
+          "weight": 25.0,
+          "contribution": 25.0,
+          "tests": [
+            "frontend:dependency_latency",
+            "frontend:dependency_failure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "frontend:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "frontend:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "frontend:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "frontend:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "frontend:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "frontend:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "frontend",
+          "status": "FAILED",
+          "last_run_at": 1796641653.5194132,
+          "detail": "删除 pod frontend-7f7b9f998-pd5kf: 7/14 采样不健康(Endpoints 为空(svc=frontend))",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "frontend",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，主机级冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "frontend",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "单 zone 集群，跨可用区冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:cpu_pressure",
+          "name": "CPU Pressure Resilience",
+          "category": "Scalability",
+          "service": "frontend",
+          "status": "PASSED",
+          "last_run_at": 1796641689.4977386,
+          "detail": "0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:memory_pressure",
+          "name": "Memory Pressure Resilience",
+          "category": "Scalability",
+          "service": "frontend",
+          "status": "PASSED",
+          "last_run_at": 1796641725.7096522,
+          "detail": "0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:autoscaling",
+          "name": "CPU Autoscaling",
+          "category": "Scalability",
+          "service": "frontend",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，自动扩缩测试不适用（由 Detected Risk autoscaling 承载信号）",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:dependency_latency",
+          "name": "Dependency Latency",
+          "category": "Dependencies",
+          "service": "frontend",
+          "status": "PASSED",
+          "last_run_at": 1796641762.2400653,
+          "detail": "对依赖 adservice 注入延迟: 0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:dependency_failure",
+          "name": "Dependency Failure",
+          "category": "Dependencies",
+          "service": "frontend",
+          "status": "PASSED",
+          "last_run_at": 1796641798.434427,
+          "detail": "对依赖 adservice 注入不可达: 0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796641834.8331203
+    },
+    {
+      "service": "checkoutservice",
+      "namespace": "online-boutique",
+      "base_score": 63.33,
+      "extra_credit": 0,
+      "total_score": 63.33,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 33.333333333333336,
+          "contribution": 13.333,
+          "tests": [
+            "checkoutservice:risk:replica_redundancy",
+            "checkoutservice:risk:resource_limits",
+            "checkoutservice:risk:health_probes",
+            "checkoutservice:risk:pod_disruption_budget",
+            "checkoutservice:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 50.0,
+          "weight": 33.333333333333336,
+          "contribution": 16.667,
+          "tests": [
+            "checkoutservice:pod_failure"
+          ]
+        },
+        {
+          "category": "Dependencies",
+          "score": 100.0,
+          "weight": 33.333333333333336,
+          "contribution": 33.333,
+          "tests": [
+            "checkoutservice:dependency_latency",
+            "checkoutservice:dependency_failure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "checkoutservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "checkoutservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "checkoutservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "checkoutservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "checkoutservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "checkoutservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "checkoutservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "checkoutservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "checkoutservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "checkoutservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "checkoutservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "checkoutservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "checkoutservice:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "checkoutservice",
+          "status": "FAILED",
+          "last_run_at": 1796641870.503371,
+          "detail": "删除 pod checkoutservice-6879bd8fdb-bpm22: 12/14 采样不健康(Endpoints 为空(svc=checkoutservice))",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "checkoutservice:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "checkoutservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，主机级冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "checkoutservice:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "checkoutservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "单 zone 集群，跨可用区冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "checkoutservice:dependency_latency",
+          "name": "Dependency Latency",
+          "category": "Dependencies",
+          "service": "checkoutservice",
+          "status": "PASSED",
+          "last_run_at": 1796641907.0166528,
+          "detail": "对依赖 paymentservice 注入延迟: 0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "checkoutservice:dependency_failure",
+          "name": "Dependency Failure",
+          "category": "Dependencies",
+          "service": "checkoutservice",
+          "status": "PASSED",
+          "last_run_at": 1796641943.2468746,
+          "detail": "对依赖 paymentservice 注入不可达: 0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796641943.2474906
+    },
+    {
+      "service": "cartservice",
+      "namespace": "online-boutique",
+      "base_score": 63.33,
+      "extra_credit": 0,
+      "total_score": 63.33,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 33.333333333333336,
+          "contribution": 13.333,
+          "tests": [
+            "cartservice:risk:replica_redundancy",
+            "cartservice:risk:resource_limits",
+            "cartservice:risk:health_probes",
+            "cartservice:risk:pod_disruption_budget",
+            "cartservice:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 50.0,
+          "weight": 33.333333333333336,
+          "contribution": 16.667,
+          "tests": [
+            "cartservice:pod_failure"
+          ]
+        },
+        {
+          "category": "Dependencies",
+          "score": 100.0,
+          "weight": 33.333333333333336,
+          "contribution": 33.333,
+          "tests": [
+            "cartservice:dependency_latency",
+            "cartservice:dependency_failure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "cartservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "cartservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "cartservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "cartservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "cartservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "cartservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "cartservice",
+          "status": "FAILED",
+          "last_run_at": 1796641976.4494243,
+          "detail": "删除 pod cartservice-57f5bdc659-hr5p7: 12/14 采样不健康(Endpoints 为空(svc=cartservice))",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "cartservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，主机级冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "cartservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "单 zone 集群，跨可用区冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:dependency_latency",
+          "name": "Dependency Latency",
+          "category": "Dependencies",
+          "service": "cartservice",
+          "status": "PASSED",
+          "last_run_at": 1796642013.7329283,
+          "detail": "对依赖 redis-cart 注入延迟: 0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:dependency_failure",
+          "name": "Dependency Failure",
+          "category": "Dependencies",
+          "service": "cartservice",
+          "status": "PASSED",
+          "last_run_at": 1796642051.4124324,
+          "detail": "对依赖 redis-cart 注入不可达: 0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642051.413376
+    },
+    {
+      "service": "productcatalogservice",
+      "namespace": "online-boutique",
+      "base_score": 63.33,
+      "extra_credit": 0,
+      "total_score": 63.33,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 33.333333333333336,
+          "contribution": 13.333,
+          "tests": [
+            "productcatalogservice:risk:replica_redundancy",
+            "productcatalogservice:risk:resource_limits",
+            "productcatalogservice:risk:health_probes",
+            "productcatalogservice:risk:pod_disruption_budget",
+            "productcatalogservice:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 50.0,
+          "weight": 33.333333333333336,
+          "contribution": 16.667,
+          "tests": [
+            "productcatalogservice:pod_failure"
+          ]
+        },
+        {
+          "category": "Scalability",
+          "score": 100.0,
+          "weight": 33.333333333333336,
+          "contribution": 33.333,
+          "tests": [
+            "productcatalogservice:cpu_pressure",
+            "productcatalogservice:memory_pressure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "productcatalogservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "productcatalogservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "productcatalogservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "productcatalogservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "productcatalogservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "productcatalogservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "productcatalogservice",
+          "status": "FAILED",
+          "last_run_at": 1796642083.8432343,
+          "detail": "删除 pod productcatalogservice-5c7b977966-4bzsf: 12/14 采样不健康(Endpoints 为空(svc=productcatalogservice))",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "productcatalogservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，主机级冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "productcatalogservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "单 zone 集群，跨可用区冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:cpu_pressure",
+          "name": "CPU Pressure Resilience",
+          "category": "Scalability",
+          "service": "productcatalogservice",
+          "status": "PASSED",
+          "last_run_at": 1796642120.040303,
+          "detail": "0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:memory_pressure",
+          "name": "Memory Pressure Resilience",
+          "category": "Scalability",
+          "service": "productcatalogservice",
+          "status": "PASSED",
+          "last_run_at": 1796642156.6279213,
+          "detail": "0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:autoscaling",
+          "name": "CPU Autoscaling",
+          "category": "Scalability",
+          "service": "productcatalogservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，自动扩缩测试不适用（由 Detected Risk autoscaling 承载信号）",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642156.6285462
+    },
+    {
+      "service": "currencyservice",
+      "namespace": "online-boutique",
+      "base_score": 40.0,
+      "extra_credit": 0,
+      "total_score": 40.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 100.0,
+          "contribution": 40.0,
+          "tests": [
+            "currencyservice:risk:replica_redundancy",
+            "currencyservice:risk:resource_limits",
+            "currencyservice:risk:health_probes",
+            "currencyservice:risk:pod_disruption_budget",
+            "currencyservice:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "currencyservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "currencyservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "currencyservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "currencyservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "currencyservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "currencyservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "currencyservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "currencyservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "currencyservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "currencyservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "currencyservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "currencyservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642157.0756142
+    },
+    {
+      "service": "paymentservice",
+      "namespace": "online-boutique",
+      "base_score": 40.0,
+      "extra_credit": 0,
+      "total_score": 40.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 100.0,
+          "contribution": 40.0,
+          "tests": [
+            "paymentservice:risk:replica_redundancy",
+            "paymentservice:risk:resource_limits",
+            "paymentservice:risk:health_probes",
+            "paymentservice:risk:pod_disruption_budget",
+            "paymentservice:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "paymentservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "paymentservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "paymentservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "paymentservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "paymentservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "paymentservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "paymentservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "paymentservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "paymentservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "paymentservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "paymentservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "paymentservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642157.5744433
+    },
+    {
+      "service": "shippingservice",
+      "namespace": "online-boutique",
+      "base_score": 40.0,
+      "extra_credit": 0,
+      "total_score": 40.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 100.0,
+          "contribution": 40.0,
+          "tests": [
+            "shippingservice:risk:replica_redundancy",
+            "shippingservice:risk:resource_limits",
+            "shippingservice:risk:health_probes",
+            "shippingservice:risk:pod_disruption_budget",
+            "shippingservice:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "shippingservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "shippingservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "shippingservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "shippingservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "shippingservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "shippingservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "shippingservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "shippingservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "shippingservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "shippingservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "shippingservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "shippingservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642158.1324916
+    },
+    {
+      "service": "emailservice",
+      "namespace": "online-boutique",
+      "base_score": 40.0,
+      "extra_credit": 0,
+      "total_score": 40.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 100.0,
+          "contribution": 40.0,
+          "tests": [
+            "emailservice:risk:replica_redundancy",
+            "emailservice:risk:resource_limits",
+            "emailservice:risk:health_probes",
+            "emailservice:risk:pod_disruption_budget",
+            "emailservice:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "emailservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "emailservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "emailservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "emailservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "emailservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "emailservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "emailservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "emailservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "emailservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "emailservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "emailservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "emailservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642158.5580275
+    },
+    {
+      "service": "adservice",
+      "namespace": "online-boutique",
+      "base_score": 40.0,
+      "extra_credit": 0,
+      "total_score": 40.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 100.0,
+          "contribution": 40.0,
+          "tests": [
+            "adservice:risk:replica_redundancy",
+            "adservice:risk:resource_limits",
+            "adservice:risk:health_probes",
+            "adservice:risk:pod_disruption_budget",
+            "adservice:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "adservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "adservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "adservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "adservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "adservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "adservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "adservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "adservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "adservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "adservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "adservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "adservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642159.0049276
+    },
+    {
+      "service": "recommendationservice",
+      "namespace": "online-boutique",
+      "base_score": 63.33,
+      "extra_credit": 0,
+      "total_score": 63.33,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 33.333333333333336,
+          "contribution": 13.333,
+          "tests": [
+            "recommendationservice:risk:replica_redundancy",
+            "recommendationservice:risk:resource_limits",
+            "recommendationservice:risk:health_probes",
+            "recommendationservice:risk:pod_disruption_budget",
+            "recommendationservice:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 50.0,
+          "weight": 33.333333333333336,
+          "contribution": 16.667,
+          "tests": [
+            "recommendationservice:pod_failure"
+          ]
+        },
+        {
+          "category": "Dependencies",
+          "score": 100.0,
+          "weight": 33.333333333333336,
+          "contribution": 33.333,
+          "tests": [
+            "recommendationservice:dependency_latency",
+            "recommendationservice:dependency_failure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "recommendationservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "recommendationservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "recommendationservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "recommendationservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "recommendationservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "recommendationservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "recommendationservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "recommendationservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "recommendationservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "recommendationservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "recommendationservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "recommendationservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "recommendationservice:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "recommendationservice",
+          "status": "FAILED",
+          "last_run_at": 1796642191.8524725,
+          "detail": "删除 pod recommendationservice-6ddbf84777-qtxzq: 11/14 采样不健康(Endpoints 为空(svc=recommendationservice))",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "recommendationservice:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "recommendationservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，主机级冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "recommendationservice:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "recommendationservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "单 zone 集群，跨可用区冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "recommendationservice:dependency_latency",
+          "name": "Dependency Latency",
+          "category": "Dependencies",
+          "service": "recommendationservice",
+          "status": "PASSED",
+          "last_run_at": 1796642227.675437,
+          "detail": "对依赖 productcatalogservice 注入延迟: 0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "recommendationservice:dependency_failure",
+          "name": "Dependency Failure",
+          "category": "Dependencies",
+          "service": "recommendationservice",
+          "status": "PASSED",
+          "last_run_at": 1796642263.6721957,
+          "detail": "对依赖 productcatalogservice 注入不可达: 0/14 采样不健康(ready=1/1, endpoints=1)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642263.6727648
+    },
+    {
+      "service": "redis-cart",
+      "namespace": "online-boutique",
+      "base_score": 66.67,
+      "extra_credit": 0,
+      "total_score": 66.67,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 66.67,
+          "weight": 100.0,
+          "contribution": 66.667,
+          "tests": [
+            "redis-cart:risk:resource_limits",
+            "redis-cart:risk:health_probes",
+            "redis-cart:risk:pod_disruption_budget"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "redis-cart:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "redis-cart",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "stateful 服务不要求多副本冗余",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "redis-cart:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "redis-cart",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "redis-cart:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "redis-cart",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "redis-cart:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "redis-cart",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "redis-cart:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "redis-cart",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "有状态服务不做 HPA 检查",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "redis-cart:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "redis-cart",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642264.1098447
+    },
+    {
+      "service": "loadgenerator",
+      "namespace": "online-boutique",
+      "base_score": 25.0,
+      "extra_credit": 0,
+      "total_score": 25.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 25.0,
+          "weight": 100.0,
+          "contribution": 25.0,
+          "tests": [
+            "loadgenerator:risk:replica_redundancy",
+            "loadgenerator:risk:resource_limits",
+            "loadgenerator:risk:health_probes",
+            "loadgenerator:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "loadgenerator:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "loadgenerator",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "loadgenerator:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "loadgenerator",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "loadgenerator:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "loadgenerator",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 liveness/readiness 探针，故障无法被自动摘除/重启",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "loadgenerator:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "loadgenerator",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "基础设施服务不要求 PDB",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "loadgenerator:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "loadgenerator",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "loadgenerator:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "loadgenerator",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-03",
+      "computed_at": 1796642264.601186
+    }
+  ],
+  "trends": {
+    "frontend": [
+      {
+        "ts": 1796636201.7905805,
+        "run_id": "static-smoke",
+        "total_score": 10.0
+      },
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 22.5
+      }
+    ],
+    "checkoutservice": [
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 30.0
+      }
+    ],
+    "cartservice": [
+      {
+        "ts": 1796636201.7905805,
+        "run_id": "static-smoke",
+        "total_score": 13.33
+      },
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 30.0
+      }
+    ],
+    "productcatalogservice": [
+      {
+        "ts": 1796636201.7905805,
+        "run_id": "static-smoke",
+        "total_score": 13.33
+      },
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 30.0
+      }
+    ],
+    "currencyservice": [
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 40.0
+      }
+    ],
+    "paymentservice": [
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 40.0
+      }
+    ],
+    "shippingservice": [
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 40.0
+      }
+    ],
+    "emailservice": [
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 40.0
+      }
+    ],
+    "adservice": [
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 40.0
+      }
+    ],
+    "recommendationservice": [
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 30.0
+      }
+    ],
+    "redis-cart": [
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 66.67
+      }
+    ],
+    "loadgenerator": [
+      {
+        "ts": 1796637258.7555144,
+        "run_id": "full-01",
+        "total_score": 25.0
+      }
+    ]
+  },
+  "artifacts": {
+    "run_dir": "/home/xueht/new-sesora/gremlin-reliability-score/runs/online-boutique-full-03",
+    "history": "history.jsonl"
+  }
+}

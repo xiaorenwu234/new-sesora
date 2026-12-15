@@ -1,0 +1,1631 @@
+{
+  "system_id": "train-ticket",
+  "namespace": "train-ticket",
+  "run_id": "full-01",
+  "generated_at": 1796644586.1417353,
+  "scoring": "Gremlin Reliability Score (0-100, Extra Credit 可超 100)",
+  "status_score_table": {
+    "PASSED": 100,
+    "EXPIRED": 75,
+    "FAILED": 50,
+    "NOT_RUN": 0,
+    "ATTEMPTED/NOT_APPLICABLE": "不计入"
+  },
+  "system_average_score": 21.03,
+  "service_count": 13,
+  "services": [
+    {
+      "service": "ts-ui-dashboard",
+      "namespace": "train-ticket",
+      "base_score": 10.0,
+      "extra_credit": 0,
+      "total_score": 10.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 50.0,
+          "contribution": 10.0,
+          "tests": [
+            "ts-ui-dashboard:risk:replica_redundancy",
+            "ts-ui-dashboard:risk:resource_limits",
+            "ts-ui-dashboard:risk:health_probes",
+            "ts-ui-dashboard:risk:pod_disruption_budget",
+            "ts-ui-dashboard:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Dependencies",
+          "score": 0.0,
+          "weight": 50.0,
+          "contribution": 0.0,
+          "tests": [
+            "ts-ui-dashboard:dependency_latency",
+            "ts-ui-dashboard:dependency_failure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-ui-dashboard:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-ui-dashboard",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-ui-dashboard:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-ui-dashboard",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-ui-dashboard:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-ui-dashboard",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 liveness/readiness 探针，故障无法被自动摘除/重启",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-ui-dashboard:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-ui-dashboard",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-ui-dashboard:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-ui-dashboard",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-ui-dashboard:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-ui-dashboard",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-ui-dashboard:dependency_latency",
+          "name": "Dependency Latency",
+          "category": "Dependencies",
+          "service": "ts-ui-dashboard",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "依赖 ['ts-gateway-service'] 当前不可注入(未运行/无labels)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-ui-dashboard:dependency_failure",
+          "name": "Dependency Failure",
+          "category": "Dependencies",
+          "service": "ts-ui-dashboard",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "依赖 ['ts-gateway-service'] 当前不可注入(未运行/无labels)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644575.7585328
+    },
+    {
+      "service": "ts-gateway-service",
+      "namespace": "train-ticket",
+      "base_score": 6.67,
+      "extra_credit": 0,
+      "total_score": 6.67,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 33.333333333333336,
+          "contribution": 6.667,
+          "tests": [
+            "ts-gateway-service:risk:replica_redundancy",
+            "ts-gateway-service:risk:resource_limits",
+            "ts-gateway-service:risk:health_probes",
+            "ts-gateway-service:risk:pod_disruption_budget",
+            "ts-gateway-service:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "ts-gateway-service:pod_failure"
+          ]
+        },
+        {
+          "category": "Dependencies",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "ts-gateway-service:dependency_latency",
+            "ts-gateway-service:dependency_failure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-gateway-service:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-gateway-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-gateway-service:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-gateway-service",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-gateway-service:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-gateway-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 livenessProbe",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-gateway-service:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-gateway-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-gateway-service:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-gateway-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-gateway-service:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-gateway-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-gateway-service:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "ts-gateway-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "基线不健康(readyReplicas=0/1)，跳过注入",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-gateway-service:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "ts-gateway-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，主机级冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-gateway-service:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "ts-gateway-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "单 zone 集群，跨可用区冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-gateway-service:dependency_latency",
+          "name": "Dependency Latency",
+          "category": "Dependencies",
+          "service": "ts-gateway-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "依赖 ['ts-user-service'] 当前不可注入(未运行/无labels)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-gateway-service:dependency_failure",
+          "name": "Dependency Failure",
+          "category": "Dependencies",
+          "service": "ts-gateway-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "依赖 ['ts-user-service'] 当前不可注入(未运行/无labels)",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644579.0582228
+    },
+    {
+      "service": "ts-user-service",
+      "namespace": "train-ticket",
+      "base_score": 6.67,
+      "extra_credit": 0,
+      "total_score": 6.67,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 33.333333333333336,
+          "contribution": 6.667,
+          "tests": [
+            "ts-user-service:risk:replica_redundancy",
+            "ts-user-service:risk:resource_limits",
+            "ts-user-service:risk:health_probes",
+            "ts-user-service:risk:pod_disruption_budget",
+            "ts-user-service:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "ts-user-service:pod_failure"
+          ]
+        },
+        {
+          "category": "Scalability",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "ts-user-service:cpu_pressure",
+            "ts-user-service:memory_pressure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-user-service:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-user-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-user-service:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-user-service",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-user-service:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-user-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 livenessProbe",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-user-service:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-user-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-user-service:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-user-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-user-service:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-user-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-user-service:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "ts-user-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "基线不健康(readyReplicas=0/1)，跳过注入",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-user-service:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "ts-user-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，主机级冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-user-service:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "ts-user-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "单 zone 集群，跨可用区冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-user-service:cpu_pressure",
+          "name": "CPU Pressure Resilience",
+          "category": "Scalability",
+          "service": "ts-user-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "服务未运行",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-user-service:memory_pressure",
+          "name": "Memory Pressure Resilience",
+          "category": "Scalability",
+          "service": "ts-user-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "服务未运行",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-user-service:autoscaling",
+          "name": "CPU Autoscaling",
+          "category": "Scalability",
+          "service": "ts-user-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，自动扩缩测试不适用（由 Detected Risk autoscaling 承载信号）",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644579.9774663
+    },
+    {
+      "service": "ts-auth-service",
+      "namespace": "train-ticket",
+      "base_score": 20.0,
+      "extra_credit": 0,
+      "total_score": 20.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 100.0,
+          "contribution": 20.0,
+          "tests": [
+            "ts-auth-service:risk:replica_redundancy",
+            "ts-auth-service:risk:resource_limits",
+            "ts-auth-service:risk:health_probes",
+            "ts-auth-service:risk:pod_disruption_budget",
+            "ts-auth-service:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-auth-service:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-auth-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-auth-service:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-auth-service",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-auth-service:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-auth-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 livenessProbe",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-auth-service:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-auth-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-auth-service:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-auth-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-auth-service:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-auth-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644580.425737
+    },
+    {
+      "service": "ts-order-service",
+      "namespace": "train-ticket",
+      "base_score": 6.67,
+      "extra_credit": 0,
+      "total_score": 6.67,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 33.333333333333336,
+          "contribution": 6.667,
+          "tests": [
+            "ts-order-service:risk:replica_redundancy",
+            "ts-order-service:risk:resource_limits",
+            "ts-order-service:risk:health_probes",
+            "ts-order-service:risk:pod_disruption_budget",
+            "ts-order-service:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "ts-order-service:pod_failure"
+          ]
+        },
+        {
+          "category": "Scalability",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "ts-order-service:cpu_pressure",
+            "ts-order-service:memory_pressure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-order-service:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-order-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-order-service:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-order-service",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-order-service:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-order-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 livenessProbe",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-order-service:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-order-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-order-service:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-order-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-order-service:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-order-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-order-service:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "ts-order-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "基线不健康(readyReplicas=0/1)，跳过注入",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-order-service:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "ts-order-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，主机级冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-order-service:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "ts-order-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "单 zone 集群，跨可用区冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-order-service:cpu_pressure",
+          "name": "CPU Pressure Resilience",
+          "category": "Scalability",
+          "service": "ts-order-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "服务未运行",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-order-service:memory_pressure",
+          "name": "Memory Pressure Resilience",
+          "category": "Scalability",
+          "service": "ts-order-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "服务未运行",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-order-service:autoscaling",
+          "name": "CPU Autoscaling",
+          "category": "Scalability",
+          "service": "ts-order-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，自动扩缩测试不适用（由 Detected Risk autoscaling 承载信号）",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644581.2676215
+    },
+    {
+      "service": "ts-travel-service",
+      "namespace": "train-ticket",
+      "base_score": 10.0,
+      "extra_credit": 0,
+      "total_score": 10.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 50.0,
+          "contribution": 10.0,
+          "tests": [
+            "ts-travel-service:risk:replica_redundancy",
+            "ts-travel-service:risk:resource_limits",
+            "ts-travel-service:risk:health_probes",
+            "ts-travel-service:risk:pod_disruption_budget",
+            "ts-travel-service:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 0.0,
+          "weight": 50.0,
+          "contribution": 0.0,
+          "tests": [
+            "ts-travel-service:pod_failure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-travel-service:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-travel-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-travel-service:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-travel-service",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-travel-service:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-travel-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 livenessProbe",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-travel-service:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-travel-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-travel-service:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-travel-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-travel-service:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-travel-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-travel-service:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "ts-travel-service",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "基线不健康(readyReplicas=0/1)，跳过注入",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-travel-service:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "ts-travel-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，主机级冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "ts-travel-service:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "ts-travel-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "单 zone 集群，跨可用区冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644582.0548346
+    },
+    {
+      "service": "ts-station-service",
+      "namespace": "train-ticket",
+      "base_score": 20.0,
+      "extra_credit": 0,
+      "total_score": 20.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 100.0,
+          "contribution": 20.0,
+          "tests": [
+            "ts-station-service:risk:replica_redundancy",
+            "ts-station-service:risk:resource_limits",
+            "ts-station-service:risk:health_probes",
+            "ts-station-service:risk:pod_disruption_budget",
+            "ts-station-service:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-station-service:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-station-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-station-service:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-station-service",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-station-service:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-station-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 livenessProbe",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-station-service:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-station-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-station-service:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-station-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-station-service:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-station-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644582.525573
+    },
+    {
+      "service": "ts-ticket-office-service",
+      "namespace": "train-ticket",
+      "base_score": 20.0,
+      "extra_credit": 0,
+      "total_score": 20.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 100.0,
+          "contribution": 20.0,
+          "tests": [
+            "ts-ticket-office-service:risk:replica_redundancy",
+            "ts-ticket-office-service:risk:resource_limits",
+            "ts-ticket-office-service:risk:health_probes",
+            "ts-ticket-office-service:risk:pod_disruption_budget",
+            "ts-ticket-office-service:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-ticket-office-service:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-ticket-office-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-ticket-office-service:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-ticket-office-service",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-ticket-office-service:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-ticket-office-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 livenessProbe",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-ticket-office-service:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-ticket-office-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-ticket-office-service:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-ticket-office-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-ticket-office-service:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-ticket-office-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644582.9730246
+    },
+    {
+      "service": "ts-contacts-service",
+      "namespace": "train-ticket",
+      "base_score": 20.0,
+      "extra_credit": 0,
+      "total_score": 20.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 100.0,
+          "contribution": 20.0,
+          "tests": [
+            "ts-contacts-service:risk:replica_redundancy",
+            "ts-contacts-service:risk:resource_limits",
+            "ts-contacts-service:risk:health_probes",
+            "ts-contacts-service:risk:pod_disruption_budget",
+            "ts-contacts-service:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-contacts-service:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-contacts-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-contacts-service:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-contacts-service",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-contacts-service:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-contacts-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 livenessProbe",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-contacts-service:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-contacts-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-contacts-service:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-contacts-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-contacts-service:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-contacts-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644583.6426792
+    },
+    {
+      "service": "ts-basic-service",
+      "namespace": "train-ticket",
+      "base_score": 20.0,
+      "extra_credit": 0,
+      "total_score": 20.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 20.0,
+          "weight": 100.0,
+          "contribution": 20.0,
+          "tests": [
+            "ts-basic-service:risk:replica_redundancy",
+            "ts-basic-service:risk:resource_limits",
+            "ts-basic-service:risk:health_probes",
+            "ts-basic-service:risk:pod_disruption_budget",
+            "ts-basic-service:risk:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "ts-basic-service:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "ts-basic-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-basic-service:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "ts-basic-service",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "ts-basic-service:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "ts-basic-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 livenessProbe",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-basic-service:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "ts-basic-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-basic-service:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "ts-basic-service",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "ts-basic-service:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "ts-basic-service",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644584.1757853
+    },
+    {
+      "service": "nacos",
+      "namespace": "train-ticket",
+      "base_score": 33.33,
+      "extra_credit": 0,
+      "total_score": 33.33,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 33.33,
+          "weight": 100.0,
+          "contribution": 33.333,
+          "tests": [
+            "nacos:risk:resource_limits",
+            "nacos:risk:health_probes",
+            "nacos:risk:pod_disruption_budget"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "nacos:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "nacos",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "stateful 服务不要求多副本冗余",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "nacos:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "nacos",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "nacos:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "nacos",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 liveness/readiness 探针，故障无法被自动摘除/重启",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "nacos:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "nacos",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "nacos:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "nacos",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "有状态服务不做 HPA 检查",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "nacos:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "nacos",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644584.704602
+    },
+    {
+      "service": "tsdb-mysql",
+      "namespace": "train-ticket",
+      "base_score": 66.67,
+      "extra_credit": 0,
+      "total_score": 66.67,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 66.67,
+          "weight": 100.0,
+          "contribution": 66.667,
+          "tests": [
+            "tsdb-mysql:risk:resource_limits",
+            "tsdb-mysql:risk:health_probes",
+            "tsdb-mysql:risk:pod_disruption_budget"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "tsdb-mysql:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "tsdb-mysql",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "stateful 服务不要求多副本冗余",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "tsdb-mysql:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "tsdb-mysql",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "tsdb-mysql:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "tsdb-mysql",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "tsdb-mysql:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "tsdb-mysql",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "tsdb-mysql:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "tsdb-mysql",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "有状态服务不做 HPA 检查",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "tsdb-mysql:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "tsdb-mysql",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644585.613367
+    },
+    {
+      "service": "rabbitmq",
+      "namespace": "train-ticket",
+      "base_score": 33.33,
+      "extra_credit": 0,
+      "total_score": 33.33,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 33.33,
+          "weight": 100.0,
+          "contribution": 33.333,
+          "tests": [
+            "rabbitmq:risk:resource_limits",
+            "rabbitmq:risk:health_probes",
+            "rabbitmq:risk:pod_disruption_budget"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "rabbitmq:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "rabbitmq",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "stateful 服务不要求多副本冗余",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "rabbitmq:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "rabbitmq",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "rabbitmq:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "rabbitmq",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "缺少 liveness/readiness 探针，故障无法被自动摘除/重启",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "rabbitmq:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "rabbitmq",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "rabbitmq:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "rabbitmq",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "有状态服务不做 HPA 检查",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "rabbitmq:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "rabbitmq",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "full-01",
+      "computed_at": 1796644586.1331239
+    }
+  ],
+  "trends": {},
+  "artifacts": {
+    "run_dir": "/home/xueht/new-sesora/gremlin-reliability-score/runs/train-ticket-full-01",
+    "history": "history.jsonl"
+  }
+}

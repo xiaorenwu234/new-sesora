@@ -1,0 +1,620 @@
+{
+  "system_id": "online-boutique",
+  "namespace": "online-boutique",
+  "run_id": "static-smoke",
+  "generated_at": 1796636201.7900865,
+  "scoring": "Gremlin Reliability Score (0-100, Extra Credit 可超 100)",
+  "status_score_table": {
+    "PASSED": 100,
+    "EXPIRED": 75,
+    "FAILED": 50,
+    "NOT_RUN": 0,
+    "ATTEMPTED/NOT_APPLICABLE": "不计入"
+  },
+  "system_average_score": 12.22,
+  "service_count": 3,
+  "services": [
+    {
+      "service": "frontend",
+      "namespace": "online-boutique",
+      "base_score": 10.0,
+      "extra_credit": 0,
+      "total_score": 10.0,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 25.0,
+          "contribution": 10.0,
+          "tests": [
+            "frontend:risk:replica_redundancy",
+            "frontend:risk:resource_limits",
+            "frontend:risk:health_probes",
+            "frontend:risk:pod_disruption_budget",
+            "frontend:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 0.0,
+          "weight": 25.0,
+          "contribution": 0.0,
+          "tests": [
+            "frontend:pod_failure",
+            "frontend:host_failure",
+            "frontend:zone_failure"
+          ]
+        },
+        {
+          "category": "Scalability",
+          "score": 0.0,
+          "weight": 25.0,
+          "contribution": 0.0,
+          "tests": [
+            "frontend:cpu_pressure",
+            "frontend:memory_pressure",
+            "frontend:autoscaling"
+          ]
+        },
+        {
+          "category": "Dependencies",
+          "score": 0.0,
+          "weight": 25.0,
+          "contribution": 0.0,
+          "tests": [
+            "frontend:dependency_latency",
+            "frontend:dependency_failure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "frontend:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "frontend:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "frontend:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "frontend:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "frontend:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "frontend:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "frontend",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "frontend",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "frontend",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "frontend",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:cpu_pressure",
+          "name": "CPU Pressure Resilience",
+          "category": "Scalability",
+          "service": "frontend",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:memory_pressure",
+          "name": "Memory Pressure Resilience",
+          "category": "Scalability",
+          "service": "frontend",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:autoscaling",
+          "name": "CPU Autoscaling",
+          "category": "Scalability",
+          "service": "frontend",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:dependency_latency",
+          "name": "Dependency Latency",
+          "category": "Dependencies",
+          "service": "frontend",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "frontend:dependency_failure",
+          "name": "Dependency Failure",
+          "category": "Dependencies",
+          "service": "frontend",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "static-smoke",
+      "computed_at": 1796636197.7748523
+    },
+    {
+      "service": "cartservice",
+      "namespace": "online-boutique",
+      "base_score": 13.33,
+      "extra_credit": 0,
+      "total_score": 13.33,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 33.333333333333336,
+          "contribution": 13.333,
+          "tests": [
+            "cartservice:risk:replica_redundancy",
+            "cartservice:risk:resource_limits",
+            "cartservice:risk:health_probes",
+            "cartservice:risk:pod_disruption_budget",
+            "cartservice:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "cartservice:pod_failure",
+            "cartservice:host_failure",
+            "cartservice:zone_failure"
+          ]
+        },
+        {
+          "category": "Dependencies",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "cartservice:dependency_latency",
+            "cartservice:dependency_failure"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "cartservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "cartservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "cartservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "cartservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "cartservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "cartservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "cartservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "cartservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "cartservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "cartservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:dependency_latency",
+          "name": "Dependency Latency",
+          "category": "Dependencies",
+          "service": "cartservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "cartservice:dependency_failure",
+          "name": "Dependency Failure",
+          "category": "Dependencies",
+          "service": "cartservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "static-smoke",
+      "computed_at": 1796636200.4739034
+    },
+    {
+      "service": "productcatalogservice",
+      "namespace": "online-boutique",
+      "base_score": 13.33,
+      "extra_credit": 0,
+      "total_score": 13.33,
+      "categories": [
+        {
+          "category": "Detected Risks",
+          "score": 40.0,
+          "weight": 33.333333333333336,
+          "contribution": 13.333,
+          "tests": [
+            "productcatalogservice:risk:replica_redundancy",
+            "productcatalogservice:risk:resource_limits",
+            "productcatalogservice:risk:health_probes",
+            "productcatalogservice:risk:pod_disruption_budget",
+            "productcatalogservice:risk:autoscaling"
+          ]
+        },
+        {
+          "category": "Redundancy",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "productcatalogservice:pod_failure",
+            "productcatalogservice:host_failure",
+            "productcatalogservice:zone_failure"
+          ]
+        },
+        {
+          "category": "Scalability",
+          "score": 0.0,
+          "weight": 33.333333333333336,
+          "contribution": 0.0,
+          "tests": [
+            "productcatalogservice:cpu_pressure",
+            "productcatalogservice:memory_pressure",
+            "productcatalogservice:autoscaling"
+          ]
+        }
+      ],
+      "tests": [
+        {
+          "test_id": "productcatalogservice:risk:replica_redundancy",
+          "name": "Detected Risk: replica_redundancy",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "单副本 replicas=1，副本删除即中断",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "productcatalogservice:risk:resource_limits",
+          "name": "Detected Risk: resource_limits",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "所有容器设置了资源 limits",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "productcatalogservice:risk:health_probes",
+          "name": "Detected Risk: health_probes",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "CLEAR",
+          "last_run_at": 0.0,
+          "detail": "配置了 liveness + readiness 探针",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 100
+        },
+        {
+          "test_id": "productcatalogservice:risk:pod_disruption_budget",
+          "name": "Detected Risk: pod_disruption_budget",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 PDB，自愿中断(节点维护)可能全部摘除副本",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "productcatalogservice:risk:autoscaling",
+          "name": "Detected Risk: autoscaling",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "VULNERABLE",
+          "last_run_at": 0.0,
+          "detail": "无 HPA，负载升高无法自动扩容",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": 0
+        },
+        {
+          "test_id": "productcatalogservice:risk:node_spread",
+          "name": "Detected Risk: node_spread",
+          "category": "Detected Risks",
+          "service": "productcatalogservice",
+          "status": "NOT_APPLICABLE",
+          "last_run_at": 0.0,
+          "detail": "集群仅单可调度节点，跨节点冗余不适用",
+          "counted": false,
+          "applicable": false,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:pod_failure",
+          "name": "Pod Failure",
+          "category": "Redundancy",
+          "service": "productcatalogservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:host_failure",
+          "name": "Host Failure",
+          "category": "Redundancy",
+          "service": "productcatalogservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:zone_failure",
+          "name": "Zone Failure",
+          "category": "Redundancy",
+          "service": "productcatalogservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:cpu_pressure",
+          "name": "CPU Pressure Resilience",
+          "category": "Scalability",
+          "service": "productcatalogservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:memory_pressure",
+          "name": "Memory Pressure Resilience",
+          "category": "Scalability",
+          "service": "productcatalogservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        },
+        {
+          "test_id": "productcatalogservice:autoscaling",
+          "name": "CPU Autoscaling",
+          "category": "Scalability",
+          "service": "productcatalogservice",
+          "status": "NOT_RUN",
+          "last_run_at": 0.0,
+          "detail": "静态模式未执行动态测试",
+          "counted": true,
+          "applicable": true,
+          "explicit_score": null
+        }
+      ],
+      "run_id": "static-smoke",
+      "computed_at": 1796636201.7898428
+    }
+  ],
+  "trends": {},
+  "artifacts": {
+    "run_dir": "/home/xueht/new-sesora/gremlin-reliability-score/runs/online-boutique-static-smoke",
+    "history": "history.jsonl"
+  }
+}
