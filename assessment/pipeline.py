@@ -143,7 +143,7 @@ def step_collect(ctx: AssessmentContext) -> dict:
         ctx.graph.add_evidence(ev)
     meta["scm"] = scm_meta
 
-    interface_evidence, interface_errors = interfaces.collect(cfg, profile)
+    interface_evidence, interface_errors = interfaces.collect(cfg, profile, ctx.llm, ctx.budget)
     for ev in interface_evidence:
         ctx.graph.add_evidence(ev)
     if interface_errors:

@@ -103,26 +103,31 @@ def _check(graph, contract, service, compare):
     interfaces = {}
     for ev in evidence:
         attrs = ev["attrs"]
-        interfaces.setdefault(attrs["interface"], {})[attrs["side"]] = attrs["document"]
+        interfaces.setdefault(attrs["interface"], {})[attrs["side"]] = ev
 
-    issues, gaps = [], []
+    issues, signals, gaps = [], [], []
     for interface, snapshots in sorted(interfaces.items()):
-        inputs = snapshots["scope"]["inputs"]
+        inputs = snapshots["scope"]["attrs"]["document"]["inputs"]
         missing = [side for side in inputs if side not in snapshots]
         if missing:
             gaps.append(f"{interface}: missing {', '.join(missing)} snapshot")
             continue
+        inputs_ev = [snapshots[side] for side in inputs]
+        automatic = any(ev["source"] == "llm_interface_source" for ev in inputs_ev)
+        extraction_gaps = [gap for ev in inputs_ev for gap in ev["attrs"].get("gaps", [])]
         try:
-            violations, unknown = compare(*(snapshots[side] for side in inputs))
+            violations, unknown = compare(*(ev["attrs"]["document"] for ev in inputs_ev))
         except ValueError as error:
             gaps.append(f"{interface}: {error}")
         else:
-            issues.extend(f"{interface}: {item}" for item in violations)
-            gaps.extend(f"{interface}: {item}" for item in unknown)
+            (signals if automatic else issues).extend(f"{interface}: {item}" for item in violations)
+            gaps.extend(f"{interface}: {item}" for item in extraction_gaps + unknown)
+            if automatic and not violations:
+                gaps.append(f"{interface}: source extraction alone does not establish full coverage")
 
-    verdict = result(evidence, issues, complete=not gaps)
-    if gaps:
-        verdict["detail"] = " | ".join([*issues, *gaps])
+    verdict = result(evidence, issues or signals, signal=not issues, complete=not gaps)
+    if signals or gaps:
+        verdict["detail"] = " | ".join([*issues, *signals, *gaps])
     return verdict
 
 

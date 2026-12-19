@@ -15,7 +15,7 @@ verification:
 oracle:
   type: static_only
   metrics: {}
-states: [COMPLIANT, VIOLATED, INCONCLUSIVE]
+states: [COMPLIANT, VIOLATED, RISK_UNCONFIRMED, INCONCLUSIVE]
 ---
 id: ARCH-014
 name: 接口权限问题
@@ -34,4 +34,4 @@ verification:
 oracle:
   type: static_only
   metrics: {}
-states: [COMPLIANT, VIOLATED, INCONCLUSIVE]
+states: [COMPLIANT, VIOLATED, RISK_UNCONFIRMED, INCONCLUSIVE]

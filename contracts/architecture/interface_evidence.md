@@ -47,3 +47,23 @@ decisions:
 判定函数按主体、操作、资源和条件标识对齐。预期为拒绝而实际允许时报告违规。任一侧缺少相应决策时报告不确定。该契约检查超额授权，预期允许而实际拒绝的情形属于访问可用性问题。
 
 运行 `python cli.py assess --static-only --profile <系统画像路径>`。声明了检查但快照无法读取、格式无效或授权条件缺失时，报告会指出证据缺口。一个服务可登记多个接口，按服务聚合结果，已确认的违规优先于同一服务下的证据缺口。报告中的证据 ID 可回溯到原始快照文件。
+
+## 从源码自动采集
+
+将 `baseline`、`candidate` 或 `effective` 的快照路径替换为源码配置即可调用现有 LLM 客户端。按项目的 `llm` 配置连接模型，并通过 `llm.api_key_env` 指定的环境变量提供凭据。
+
+```yaml
+interface_checks:
+  orders:
+    orders-api:
+      interface_compatibility:
+        baseline: {ref: "v1.4.0", files: [src/orders/api.py, src/orders/schema.py]}
+        candidate: {files: [src/orders/api.py, src/orders/schema.py]}
+      interface_permissions:
+        expected: policies/orders-expected.yaml
+        effective: {files: [src/orders/api.py, src/orders/authorization.py]}
+```
+
+`files` 是被测仓库内的相对路径，每侧最多 8 个 UTF-8 文件、合计 48,000 字节。`ref` 可指定 Git 提交或标签，省略时使用工作区。选定的文件原文会发送给配置的模型服务。兼容性基线应指向项目承诺支持的版本。权限检查仍从 `expected` 读取预期策略和具体授权场景，由模型从指定源码提取这些场景的生效决策。
+
+采集器验证模型引用的路径、行号和原文，图谱保留引用位置、版本和提取结果。引用通过校验只说明对应源码存在，不能确认模型对代码的解释。由模型提取得到的差异标为 `RISK_UNCONFIRMED`，没有发现差异或缺少模型、源码、引用时标为 `INCONCLUSIVE`。使用可复核的结构快照可得到确定性判定。
