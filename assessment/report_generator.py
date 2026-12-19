@@ -99,6 +99,8 @@ def to_markdown(report: dict) -> str:
     for source, status in report.get("collection_meta", {}).get("architecture", {}).items():
         if status.get("error"):
             L.append(f"- {source} 采集失败：{status['error']}")
+    for error in report.get("collection_meta", {}).get("interface_collection_errors", []):
+        L.append(f"- 接口证据采集失败：{error}")
     cov = report["coverage_summary"]
     L.append("\n## 覆盖率摘要\n")
     L.append(f"| 适用契约-服务对 | 已判定 | 待验证 | 不确定 | 覆盖率 |")

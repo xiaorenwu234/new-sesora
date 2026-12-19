@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from common.models import ContractState as CS, Hypothesis
 from analyzers.compliance_checker import check, SEVERITY_WEIGHT
-from analyzers import architecture, scm
+from analyzers import architecture, interfaces, scm
 
 
 def generate(graph, contracts, system_id: str) -> tuple[list, list]:
@@ -26,6 +26,10 @@ def generate(graph, contracts, system_id: str) -> tuple[list, list]:
             targets = scm.targets(graph, c)
         else:
             targets = graph.services()
+        if c.static_check in interfaces.CHECKS:
+            kind, = c.static_evidence
+            declared = {e["subject"] for e in graph.evidence(kind=kind)}
+            targets = [svc for svc in targets if svc in declared]
         for svc in targets:
             props = graph.service_props(svc)
             if props.get("infra"):

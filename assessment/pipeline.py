@@ -16,7 +16,7 @@ from common.config import Config, new_run_dir
 from common.llm import LLMClient
 from common.models import Budget, Finding, ContractState as CS, READONLY_ACTIONS
 from contracts.loader import load_contracts, load_slo
-from collectors import architecture
+from collectors import architecture, interfaces
 from collectors import scm as scm_collector
 from collectors.source import semgrep_adapter, tree_sitter_adapter
 from collectors.deployment import k8s_collector, manifest_collector
@@ -142,6 +142,12 @@ def step_collect(ctx: AssessmentContext) -> dict:
     for ev in scm_evidence:
         ctx.graph.add_evidence(ev)
     meta["scm"] = scm_meta
+
+    interface_evidence, interface_errors = interfaces.collect(cfg, profile)
+    for ev in interface_evidence:
+        ctx.graph.add_evidence(ev)
+    if interface_errors:
+        meta["interface_collection_errors"] = interface_errors
 
     meta.update({
         "source_evidence": len(semgrep_ev) + len(ts_facts["evidence"]),

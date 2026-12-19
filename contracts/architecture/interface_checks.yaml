@@ -1,0 +1,37 @@
+id: ARCH-013
+name: 接口兼容性问题
+dimension: architecture
+severity: high
+applicability:
+  requires: []
+static_check: interface_compatibility
+static_evidence: [interface_compatibility]
+hypothesis:
+  statement: 候选版本破坏仍受支持的接口约定。
+  missing_evidence: []
+verification:
+  actions: []
+  workload: none
+oracle:
+  type: static_only
+  metrics: {}
+states: [COMPLIANT, VIOLATED, INCONCLUSIVE]
+---
+id: ARCH-014
+name: 接口权限问题
+dimension: architecture
+severity: high
+applicability:
+  requires: []
+static_check: interface_permissions
+static_evidence: [interface_permissions]
+hypothesis:
+  statement: 接口允许超出预期授权范围的操作。
+  missing_evidence: []
+verification:
+  actions: []
+  workload: none
+oracle:
+  type: static_only
+  metrics: {}
+states: [COMPLIANT, VIOLATED, INCONCLUSIVE]
