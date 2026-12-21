@@ -1,0 +1,90 @@
+# live-agent 复跑配置：扩大覆盖版（wall 8h / tokens 2M / 12 注入实验）。
+# config.yaml 默认 3600s 会在假设 Agent 阶段（~2h）耗尽墙钟预算导致零实验。
+# 墙钟从上下文创建起算（含假设阶段），12 实验×~13min + 前置 ~2h 需留足余量。
+system_id: online-boutique
+source:
+  repo_path: /home/xueht/new-sesora/example/microservices-demo
+  commit: null
+  languages:
+  - python
+  - go
+  - java
+  - javascript
+  - csharp
+kubernetes:
+  kubeconfig: /home/xueht/new-sesora/kubeconfig
+  namespace: online-boutique
+  manifest_dir: /home/xueht/new-sesora/example/microservices-demo/kubernetes-manifests
+runtime:
+  jaeger_url: http://192.168.5.51:31687/jaeger/ui
+  prometheus_url: http://192.168.5.51:31091
+  lookback: 1h
+  trace_limit: 200
+neo4j:
+  uri: bolt://127.0.0.1:7687
+  user: neo4j
+  password: cnaa-research-2026
+  database: neo4j
+llm:
+  base_url: http://127.0.0.1:8000/v1
+  api_key_env: CNAA_LLM_API_KEY
+  model: qwen3.8-27b
+  temperature: 0.1
+  enable_thinking: true
+  max_concurrency: 4   # 逐假设 review/提议等独立调用的保序并发度
+workload:
+  frontend_url: http://192.168.5.51:31216
+  locust_file: benchmarks/workloads/boutique_workload.py
+  users: 20
+  spawn_rate: 5
+  duration_s: 120
+budget:
+  max_experiments: 16
+  max_wall_time_s: 28800
+  max_tokens: 2000000
+  lambda_cost: 0.15
+  mu_risk: 0.3
+agent:
+  enabled: true
+  safe_set_k: 3
+  max_new_hypotheses: 5
+  max_proposals_per_round: 4
+exploration:
+  max_steps: 6
+  max_tokens_per_session: 20000
+  result_truncate_chars: 2000
+safety:
+  allowed_namespaces:
+  - online-boutique
+  allowed_actions:
+  - POD_TERMINATION
+  - NETWORK_DELAY
+  - NETWORK_LOSS
+  - CPU_PRESSURE
+  - MEMORY_PRESSURE
+  - DEPENDENCY_UNAVAILABLE
+  - LOAD_VARIATION
+  - OBSERVATION_ONLY
+  - LOG_DEEP_DIVE
+  - TRACE_DRILLDOWN
+  - METRIC_DRILLDOWN
+  - CONFIG_AUDIT
+  - SOURCE_INSPECTION
+  max_fault_duration_s: 180
+  max_affected_pods: 1
+  protected_services:
+  - redis-cart
+  - loadgenerator
+  require_baseline: true
+  require_recovery_check: true
+slo_file: benchmarks/slo/boutique_slo.yaml
+output_dir: runs
+architecture:
+  service_priorities: {}
+  audit_log: null
+  docker_inspect: null
+scm:
+  history_days: 365
+  max_commits: 2000
+  recent_commits: 200
+  large_file_mb: 5

@@ -198,30 +198,46 @@ def monolithic_signals(graph, contract, service):
     return result(evidence, issues, signal=True)
 
 
+def declared_dependency_evidence(graph, service):
+    """manifest 声明的静态依赖（env *_ADDR -> DEPENDS_ON static_hint）底层证据。
+
+    运行图缺测（插桩/传播缺陷）时，部署清单声明的依赖是硬配置事实，
+    可确认服务在调用图中的成员身份，而非缺测推断。"""
+    ids = {p.get("evidence_id") for a, b, p in graph.deps(basis="static_hint")
+           if service in (a, b)}
+    return [e for e in graph.evidence() if e["evidence_id"] in ids]
+
+
 def single_point(graph, contract, service):
     edges = runtime_edges(graph)
     topology = call_graph(edges)
     priority = priorities(graph).get(service)
     critical = bool(priority and priority["attrs"]["priority"] == 0)
     issues = []
+    base = edges
     if service not in topology:
-        if not critical or not edges:
+        declared = declared_dependency_evidence(graph, service) if critical else []
+        if not critical or not (edges or declared):
             return result()
-        return result(edges + [priority], ["P0 service missing from observed dependency graph"], signal=True)
-    roots = [node for node in topology if topology.in_degree(node) == 0]
-    if roots:
-        root = object()
-        topology.add_edges_from((root, node, {"calls": 0}) for node in roots)
-        dominators = nx.immediate_dominators(topology, root)
-        tree = nx.DiGraph((parent, node) for node, parent in dominators.items() if node != parent)
-        weighted = {node: sum(data["calls"] for _, _, data in topology.in_edges(node, data=True))
-                    for node in dominators if node != root}
-        total = sum(weighted.values())
-        if total and service in tree:
-            dominated = nx.descendants(tree, service) | {service}
-            critical |= sum(weighted[node] for node in dominated) / total > contract.check_params["criticality_share"]
-    if not critical:
-        return result(matches(edges, source=service) + matches(edges, target=service), complete=bool(roots))
+        if not declared:
+            return result(edges + [priority], ["P0 service missing from observed dependency graph"], signal=True)
+        # 运行图缺测但 manifest 声明了依赖：以静态硬事实确认成员身份，继续关键性核查
+        base = declared
+    else:
+        roots = [node for node in topology if topology.in_degree(node) == 0]
+        if roots:
+            root = object()
+            topology.add_edges_from((root, node, {"calls": 0}) for node in roots)
+            dominators = nx.immediate_dominators(topology, root)
+            tree = nx.DiGraph((parent, node) for node, parent in dominators.items() if node != parent)
+            weighted = {node: sum(data["calls"] for _, _, data in topology.in_edges(node, data=True))
+                        for node in dominators if node != root}
+            total = sum(weighted.values())
+            if total and service in tree:
+                dominated = nx.descendants(tree, service) | {service}
+                critical |= sum(weighted[node] for node in dominated) / total > contract.check_params["criticality_share"]
+        if not critical:
+            return result(matches(edges, source=service) + matches(edges, target=service), complete=bool(roots))
     replicas = observed(graph, service, "replica_count")
     resources = observed(graph, service, "resource_configuration")
     for ev in replicas:
@@ -231,7 +247,7 @@ def single_point(graph, contract, service):
                 issues.append(f"{field}={count} for critical dependency")
     issues.extend(f"{e['attrs']['container']} lacks CPU or memory requests" for e in resources
                   if not {"cpu", "memory"} <= (e["attrs"].get("requests") or {}).keys())
-    return result(edges + replicas + resources + ([priority] if priority else []), issues,
+    return result(base + replicas + resources + ([priority] if priority else []), issues,
                   complete=bool(replicas and resources and replicas[0]["attrs"].get("ready_replicas") is not None))
 
 
@@ -397,6 +413,11 @@ def targets(graph, contract):
         services.update(e["subject"] for e in graph.evidence(kind="security_context", view="OBSERVED_CONFIG"))
         if services:
             services.update(e["subject"] for e in graph.evidence(kind="namespace_quotas"))
+    if contract.static_check in ("workload_standards", "resource_utilization"):
+        # 通用工作负载标准须覆盖全部工作负载（含不在 Service 节点列表的
+        # StatefulSet/DaemonSet），以 OBSERVED 容器证据主体为准。
+        services.update(e["subject"] for e in graph.evidence(
+            kind="resource_configuration", view="OBSERVED_CONFIG"))
     if contract.static_check in {"persistent_config_drift", "service_maintainability"}:
         kinds = ("config_change",) if contract.static_check == "persistent_config_drift" else ("deployment_history",)
         services.update(e["subject"] for kind in kinds for e in graph.evidence(kind=kind))

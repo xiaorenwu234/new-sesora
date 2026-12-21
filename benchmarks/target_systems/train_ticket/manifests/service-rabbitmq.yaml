@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    meta.helm.sh/release-name: rabbitmq
+    meta.helm.sh/release-namespace: train-ticket
+  creationTimestamp: "2026-11-26T16:46:47Z"
+  labels:
+    app.kubernetes.io/managed-by: Helm
+  name: rabbitmq
+  namespace: train-ticket
+  resourceVersion: "34958465"
+  uid: 61e58cae-a7f2-4ab6-80a2-7a983a46747c
+spec:
+  clusterIP: 10.110.254.6
+  clusterIPs:
+  - 10.110.254.6
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - port: 5672
+    protocol: TCP
+    targetPort: 5672
+  selector:
+    app: rabbitmq
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

@@ -26,6 +26,18 @@ def wait_deployment_ready(cfg: Config, service: str, timeout: float = 240) -> tu
     return False, time.time() - start
 
 
+def scale_deployment(cfg: Config, service: str, replicas: int) -> bool:
+    """调整 Deployment 副本数（LOAD_VARIATION 扩容增益测量用）。返回是否成功。"""
+    _, apps, _, _ = load_apis(cfg)
+    try:
+        apps.patch_namespaced_deployment_scale(
+            service, cfg.kubernetes.namespace,
+            {"spec": {"replicas": int(replicas)}})
+        return True
+    except Exception:
+        return False
+
+
 def pod_inventory(cfg: Config, service: str) -> set[str]:
     core, _, _, _ = load_apis(cfg)
     out = set()

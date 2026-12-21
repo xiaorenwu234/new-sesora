@@ -50,19 +50,23 @@ class HypothesisAgent:
     def run(self, hypotheses: list, contracts_by_id: dict) -> list:
         if not self.llm.available():
             return self._fallback(hypotheses)
-        refined = []
+        refined, pending, prompts = [], [], []
         for h in hypotheses:
             if h.status not in ("RISK_UNCONFIRMED", "INCONCLUSIVE"):
                 refined.append(h)
                 continue
             summary = self.tools.subgraph(h.target)
             c = contracts_by_id.get(h.contract_id)
-            prompt = (
+            prompts.append(
                 f"契约: {c.id} {c.name}\n假设: {h.statement}\n"
                 f"目标服务: {h.target}\n当前缺失证据: {h.missing_evidence}\n"
                 f"跨层证据摘要: {json.dumps(summary, ensure_ascii=False)[:2500]}\n"
                 "请判断缺失证据列表是否完整，可补充该契约验证所需但遗漏的证据类型。")
-            out = self.llm.complete_structured(SYSTEM, prompt, HypothesisReview)
+            pending.append(h)
+        # 逐假设 review 相互独立（只读图谱、各改各的假设）：保序并发，
+        # 结果与串行逐项调用完全一致，仅压缩墙钟
+        outs = self.llm.map_structured(SYSTEM, prompts, HypothesisReview)
+        for h, out in zip(pending, outs):
             if out and isinstance(out.get("missing_evidence"), list):
                 extra = [m for m in out["missing_evidence"]
                          if isinstance(m, str) and m not in h.missing_evidence]

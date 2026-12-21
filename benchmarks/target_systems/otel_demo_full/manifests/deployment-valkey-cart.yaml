@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 1
+  generation: 3
   labels:
     app.kubernetes.io/component: valkey-cart
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: valkey-cart
   name: valkey-cart
   namespace: otel-demo-full
-  resourceVersion: "34624136"
+  resourceVersion: "40674963"
   uid: bd54a209-3e6b-4563-8e45-2317c508b8d5
 spec:
   progressDeadlineSeconds: 600
@@ -73,19 +73,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T09:18:38Z"
-    lastUpdateTime: "2026-11-25T09:18:38Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:33Z"
     lastUpdateTime: "2026-11-25T09:18:38Z"
     message: ReplicaSet "valkey-cart-8478699997" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 1
+  - lastTransitionTime: "2026-12-17T19:30:44Z"
+    lastUpdateTime: "2026-12-17T19:30:44Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 3
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

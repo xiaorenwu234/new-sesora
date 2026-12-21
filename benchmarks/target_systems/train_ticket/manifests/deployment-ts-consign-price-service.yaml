@@ -1,0 +1,151 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "10"
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"name":"ts-consign-price-service","namespace":"train-ticket"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"ts-consign-price-service"}},"template":{"metadata":{"labels":{"app":"ts-consign-price-service"}},"spec":{"containers":[{"env":[{"name":"NODE_IP","valueFrom":{"fieldRef":{"fieldPath":"status.hostIP"}}}],"envFrom":[{"secretRef":{"name":"ts-consign-price-mysql"}},{"configMapRef":{"name":"nacos"}}],"image":"docker.m.daocloud.io/codewisdom/ts-consign-price-service:1.0.0","imagePullPolicy":"IfNotPresent","name":"ts-consign-price-service","ports":[{"containerPort":16110}],"readinessProbe":{"initialDelaySeconds":60,"periodSeconds":10,"tcpSocket":{"port":16110},"timeoutSeconds":5},"resources":{"limits":{"cpu":"500m","memory":"2000Mi"},"requests":{"cpu":"100m","memory":"300Mi"}}}]}}}}
+  creationTimestamp: "2026-11-26T17:52:48Z"
+  generation: 16
+  name: ts-consign-price-service
+  namespace: train-ticket
+  resourceVersion: "40690918"
+  uid: 5cafe2d4-cd41-4a08-a8a4-dbc5db519833
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: ts-consign-price-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: ts-consign-price-service
+    spec:
+      containers:
+      - env:
+        - name: JAVA_TOOL_OPTIONS
+          value: -javaagent:/otel-agent/javaagent.jar
+        - name: OTEL_SERVICE_NAME
+          value: ts-consign-price-service
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://otel-collector.otel-demo-full.svc.cluster.local:4317
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: grpc
+        - name: OTEL_TRACES_EXPORTER
+          value: otlp
+        - name: OTEL_METRICS_EXPORTER
+          value: otlp
+        - name: OTEL_LOGS_EXPORTER
+          value: none
+        - name: OTEL_METRIC_EXPORT_INTERVAL
+          value: "15000"
+        - name: OTEL_RESOURCE_ATTRIBUTES
+          value: k8s.namespace.name=train-ticket,k8s.deployment.name=ts-consign-price-service
+        - name: CONSIGN_PRICE_MYSQL_HOST
+          valueFrom:
+            secretKeyRef:
+              key: MYSQL_HOST
+              name: ts-consign-price-mysql
+        - name: CONSIGN_PRICE_MYSQL_PORT
+          valueFrom:
+            secretKeyRef:
+              key: MYSQL_PORT
+              name: ts-consign-price-mysql
+        - name: CONSIGN_PRICE_MYSQL_USER
+          valueFrom:
+            secretKeyRef:
+              key: MYSQL_USER
+              name: ts-consign-price-mysql
+        - name: CONSIGN_PRICE_MYSQL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: MYSQL_PASSWORD
+              name: ts-consign-price-mysql
+        - name: CONSIGN_PRICE_MYSQL_DATABASE
+          valueFrom:
+            secretKeyRef:
+              key: MYSQL_DATABASE
+              name: ts-consign-price-mysql
+        - name: NODE_IP
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: status.hostIP
+        envFrom:
+        - configMapRef:
+            name: nacos
+        image: docker.m.daocloud.io/codewisdom/ts-consign-price-service:1.0.0
+        imagePullPolicy: IfNotPresent
+        name: ts-consign-price-service
+        ports:
+        - containerPort: 16110
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 60
+          periodSeconds: 10
+          successThreshold: 1
+          tcpSocket:
+            port: 16110
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 1Gi
+          requests:
+            cpu: 50m
+            memory: 300Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /otel-agent
+          name: otel-agent
+      dnsPolicy: ClusterFirst
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - i=0; until wget -q -O /otel-agent/javaagent.jar http://192.168.1.248:8899/javaagent.jar;
+          do i=$((i+1)); [ $i -ge 5 ] && exit 1; sleep 3; done; test -s /otel-agent/javaagent.jar
+        image: docker.m.daocloud.io/library/redis:alpine
+        imagePullPolicy: IfNotPresent
+        name: otel-agent-init
+        resources: {}
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /otel-agent
+          name: otel-agent
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - emptyDir: {}
+        name: otel-agent
+status:
+  conditions:
+  - lastTransitionTime: "2026-12-17T19:56:52Z"
+    lastUpdateTime: "2026-12-17T19:56:52Z"
+    message: ReplicaSet "ts-consign-price-service-5c9df647d7" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  - lastTransitionTime: "2026-12-17T20:26:17Z"
+    lastUpdateTime: "2026-12-17T20:26:17Z"
+    message: Deployment does not have minimum availability.
+    reason: MinimumReplicasUnavailable
+    status: "False"
+    type: Available
+  observedGeneration: 16
+  replicas: 1
+  terminatingReplicas: 0
+  unavailableReplicas: 1
+  updatedReplicas: 1

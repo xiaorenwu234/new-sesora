@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 1
+  generation: 3
   labels:
     app.kubernetes.io/component: frontend-proxy
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: frontend-proxy
   name: frontend-proxy
   namespace: otel-demo-full
-  resourceVersion: "34624217"
+  resourceVersion: "40674972"
   uid: 2e7c6e52-05d6-4c87-9a46-bacade3f109c
 spec:
   progressDeadlineSeconds: 600
@@ -137,19 +137,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T09:18:41Z"
-    lastUpdateTime: "2026-11-25T09:18:41Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:34Z"
     lastUpdateTime: "2026-11-25T09:18:41Z"
     message: ReplicaSet "frontend-proxy-f4f8ff8cd" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 1
+  - lastTransitionTime: "2026-12-17T19:30:44Z"
+    lastUpdateTime: "2026-12-17T19:30:44Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 3
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

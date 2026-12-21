@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 3
+  generation: 5
   labels:
     app.kubernetes.io/component: recommendation
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: recommendation
   name: recommendation
   namespace: otel-demo-full
-  resourceVersion: "34651763"
+  resourceVersion: "40674691"
   uid: f68c097e-64dc-45c7-a92a-7908b2c15bf0
 spec:
   progressDeadlineSeconds: 600
@@ -89,19 +89,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T11:57:56Z"
-    lastUpdateTime: "2026-11-25T11:57:56Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:32Z"
     lastUpdateTime: "2026-11-25T11:57:56Z"
     message: ReplicaSet "recommendation-995988c55" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 3
+  - lastTransitionTime: "2026-12-17T19:30:35Z"
+    lastUpdateTime: "2026-12-17T19:30:35Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 5
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

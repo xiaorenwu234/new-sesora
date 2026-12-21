@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-consign-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":16111}],"selector":{"app":"ts-consign-service"}}}
+  creationTimestamp: "2026-11-26T17:32:48Z"
+  name: ts-consign-service
+  namespace: train-ticket
+  resourceVersion: "34966777"
+  uid: add67ab4-05e6-4c15-a8eb-af9a4b0abad1
+spec:
+  clusterIP: 10.97.42.154
+  clusterIPs:
+  - 10.97.42.154
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 16111
+    protocol: TCP
+    targetPort: 16111
+  selector:
+    app: ts-consign-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

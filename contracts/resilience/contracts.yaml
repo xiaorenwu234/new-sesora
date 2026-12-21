@@ -13,7 +13,7 @@ hypothesis:
     and exhaust upstream resources when the dependency degrades.
   missing_evidence: [runtime_timeout_behavior, upstream_slo_under_delay]
 verification:
-  actions: [NETWORK_DELAY, DEPENDENCY_UNAVAILABLE, OBSERVATION_ONLY]
+  actions: [NETWORK_DELAY, NETWORK_LOSS, DEPENDENCY_UNAVAILABLE, OBSERVATION_ONLY]
   workload: predefined_business_scenario
 oracle:
   type: slo_violation
@@ -36,7 +36,7 @@ hypothesis:
     process instead of degrading gracefully.
   missing_evidence: [runtime_error_propagation, pod_restart_under_fault]
 verification:
-  actions: [DEPENDENCY_UNAVAILABLE, NETWORK_LOSS, POD_TERMINATION]
+  actions: [DEPENDENCY_UNAVAILABLE, NETWORK_LOSS, NETWORK_DELAY, POD_TERMINATION]
   workload: predefined_business_scenario
 oracle:
   type: slo_violation
@@ -63,8 +63,9 @@ verification:
   workload: predefined_business_scenario
 oracle:
   type: slo_violation
+  # 定罪判据只用请求放大比：error_rate 升高是下游故障的正常错误传播，
+  # 对"重试无界"无诊断力（代理指标语义错位），不作为 RES-003 定罪依据
   metrics:
-    error_rate: {slo_key: "services.{target}.error_rate_max"}
     request_amplification: {slo_key: "global.amplification_max"}
 states: [COMPLIANT, VIOLATED, RISK_UNCONFIRMED, INCONCLUSIVE, NOT_APPLICABLE]
 ---
@@ -87,8 +88,9 @@ verification:
   workload: predefined_business_scenario
 oracle:
   type: slo_violation
+  # 定罪判据只用恢复时长：删 pod 窗内的错误率飙升是单副本 SPOF 的固有
+  # 可用性缺口（ARCH-006 管辖），不是恢复失败，不作 RES-004 定罪依据
   metrics:
-    error_rate: {slo_key: "services.{target}.error_rate_max"}
     recovery_time_s: {slo_key: "global.recovery_time_s_max"}
 states: [COMPLIANT, VIOLATED, RISK_UNCONFIRMED, INCONCLUSIVE, NOT_APPLICABLE]
 ---

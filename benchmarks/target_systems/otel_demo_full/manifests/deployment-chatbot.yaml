@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 1
+  generation: 3
   labels:
     app.kubernetes.io/component: chatbot
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: chatbot
   name: chatbot
   namespace: otel-demo-full
-  resourceVersion: "34624265"
+  resourceVersion: "40695193"
   uid: 92c71d2d-0149-426f-87c6-cdaf760fa63f
 spec:
   progressDeadlineSeconds: 600
@@ -88,19 +88,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T09:18:45Z"
-    lastUpdateTime: "2026-11-25T09:18:45Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:34Z"
     lastUpdateTime: "2026-11-25T09:18:45Z"
     message: ReplicaSet "chatbot-7b7795b87c" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 1
+  - lastTransitionTime: "2026-12-17T20:49:07Z"
+    lastUpdateTime: "2026-12-17T20:49:07Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 3
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

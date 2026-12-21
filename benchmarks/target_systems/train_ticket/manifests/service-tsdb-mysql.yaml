@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    meta.helm.sh/release-name: tsdb
+    meta.helm.sh/release-namespace: train-ticket
+  creationTimestamp: "2026-11-26T17:32:47Z"
+  labels:
+    app: tsdb-mysql
+    app.kubernetes.io/managed-by: Helm
+    chart: mysql-1.0.0
+    heritage: Helm
+    release: tsdb
+  name: tsdb-mysql
+  namespace: train-ticket
+  resourceVersion: "34966700"
+  uid: c51a1ca9-d511-40c7-bc84-f2ae56d4636d
+spec:
+  clusterIP: None
+  clusterIPs:
+  - None
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: tsdb-mysql
+    port: 3306
+    protocol: TCP
+    targetPort: 3306
+  publishNotReadyAddresses: true
+  selector:
+    app: tsdb-mysql
+    release: tsdb
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

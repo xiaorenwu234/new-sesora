@@ -1,0 +1,93 @@
+# Train-Ticket 冻结的业务 SLO / 判定阈值（评估开始前确定，实验后禁止修改）
+# 依据：Train-Ticket 微服务基准系统研究用途基线，负载 = 20 并发用户业务场景
+# 服务名与证据图谱 otel_name 对齐（ts-* 全名）。
+global:
+  restart_max: 0                    # 实验窗口内允许的新增重启次数
+  recovery_time_s_max: 90           # Pod 故障后可用性恢复时限（JVM 启动较慢）
+  amplification_max: 3.0            # 下游请求放大倍数上限
+  invariant_violations_max: 0       # 业务不变量违例数上限
+  broken_trace_ratio_max: 0.05      # 断链 Trace 比例上限
+  error_signal_required: true       # 故障期间必须能观测到错误信号
+  metric_series_required: true      # 服务必须具备 RED 指标序列
+  localization_accuracy_min: 0.8    # 错误 Span 归因到故障服务的比例下限
+  scaling_gain_min: 1.5             # 副本翻倍后的吞吐增益下限
+
+services:
+  ts-gateway-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 2000
+  ts-auth-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 1500
+  ts-user-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 1500
+  ts-travel-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 3000
+  ts-travel2-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 3000
+  ts-basic-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 2000
+  ts-station-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 1000
+  ts-train-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 1000
+  ts-route-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 1500
+  ts-route-plan-service:
+    error_rate_max: 0.02
+    p99_latency_ms_max: 3000
+  ts-order-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 3000
+  ts-order-other-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 3000
+  ts-preserve-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 3000
+  ts-preserve-other-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 3000
+  ts-seat-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 2000
+  ts-payment-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 2000
+  ts-inside-payment-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 2000
+  ts-contacts-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 1000
+  ts-config-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 1000
+  ts-security-service:
+    error_rate_max: 0.01
+    p99_latency_ms_max: 1500
+  ts-assurance-service:
+    error_rate_max: 0.02            # 非关键依赖，允许降级
+    p99_latency_ms_max: 2000
+  ts-food-service:
+    error_rate_max: 0.05            # 非关键依赖
+    p99_latency_ms_max: 2000
+  ts-news-service:
+    error_rate_max: 0.05
+    p99_latency_ms_max: 2000
+  ts-notification-service:
+    error_rate_max: 0.05
+    p99_latency_ms_max: 3000
+  ts-voucher-service:
+    error_rate_max: 0.05
+    p99_latency_ms_max: 2000
+  ts-avatar-service:
+    error_rate_max: 0.05
+    p99_latency_ms_max: 2000

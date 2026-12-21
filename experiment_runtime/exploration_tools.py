@@ -193,7 +193,16 @@ class ExplorationTools:
                             "last": vals[-1] if vals else None,
                             "max": max(vals) if vals else None,
                             "points": len(vals)})
-        metrics = {"metric_series_present": bool(series), "series_count": len(series)}
+        metrics = {"series_count": len(series)}
+        if series:
+            metrics["metric_series_present"] = True
+            # spanmetrics 命名的序列是 span 派生 RED，非服务自身暴露指标的证据
+            metrics["metric_series_source"] = (
+                "span_derived" if any(t in promql for t in
+                                      ("span_metrics", "spanmetrics", "calls_total"))
+                else "promql")
+        # 空结果不宣称"指标缺失"：安静窗口与错误查询不可区分，
+        # 缺失判定只能由流量感知路径（有流量却无序列）作出
         eid = self._emit("metric_query", "runtime",
                          str(series[0].get("metric", {}).get("service_name", "cluster"))
                          if series else "cluster",

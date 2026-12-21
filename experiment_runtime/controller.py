@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import math
 import time
 from pathlib import Path
 
@@ -50,6 +51,36 @@ def _window_metrics(cfg: Config, graph, svc: str, start: float, end: float) -> d
     return m
 
 
+def _recent_rps(cfg: Config, svc: str) -> float | None:
+    """观测对象近 10 分钟吞吐（Prometheus 优先，Jaeger span 速率兑底）；
+    查询失败返回 None（未知不等于零）。"""
+    try:
+        if prom.available(cfg):
+            red = prom.service_red(cfg, svc, window="600s")
+            if red.get("available") and red.get("request_count", 0) > 0:
+                return float(red.get("throughput_rps") or 0.0)
+    except Exception:
+        pass
+    try:
+        now = time.time()
+        m = jaeger.window_stats(cfg, svc, now - 600, now)
+        return m.get("span_count", 0) / 600.0
+    except Exception:
+        return None
+
+
+def _stretch_fault_duration(cfg: Config, svc: str, base_dur: int) -> int:
+    """自适应故障窗：低吞吐观测对象按 MIN_SAMPLES（留 25% 余量）拉长窗口，
+    上限 safety.max_fault_duration_s；吞吐未知/近零保持原值。
+    （live-agent-10：payment 90s 窗仅 6 span < MIN_SAMPLES=20 永远 INCONCLUSIVE）"""
+    rps = _recent_rps(cfg, svc)
+    if rps is None or rps <= 1e-6:
+        return base_dur
+    need = math.ceil(oracle_runner.MIN_SAMPLES * 1.25 / rps)
+    cap = int(cfg.safety.get("max_fault_duration_s", 180))
+    return max(base_dur, min(need, cap))
+
+
 def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
                        slo: dict, safety: SafetyController, run_dir: Path,
                        llm=None) -> tuple[dict, dict]:
@@ -77,6 +108,12 @@ def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
         restarts_before = event_collector.restart_delta(cfg, ft)
         params = experiment.params
         fault_dur = int(params.get("duration_s", 90))
+        # 自适应故障窗：低吞吐目标拉长到样本充分，避免注定 INCONCLUSIVE
+        stretched = _stretch_fault_duration(cfg, ot, fault_dur)
+        if stretched != fault_dur:
+            fault_dur = stretched
+            params = params | {"duration_s": fault_dur}
+            experiment.params = params
 
         # 固定工作负载覆盖全窗口
         total_load = BASELINE_S + fault_dur + RECOVERY_WAIT_S + 90
@@ -92,8 +129,10 @@ def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
         base_ft = _window_metrics(cfg, graph, ft, t0, t1)
         base_m["locust_window"] = locust_adapter.window_failure_rate(load_proc, t0, t1)
         # 业务不变量基线：故障窗违例必须与基线违例作差后才能当作生效证据，
-        # 否则存量一致性缺陷会把未命中的故障误判为已生效
-        if contract.oracle.get("type") == "business_invariant":
+        # 否则存量一致性缺陷会把未命中的故障误判为已生效；
+        # error_signal_presence 也需要：吞异常定罪的佐证门禁用 inv_delta
+        if contract.oracle.get("type") in ("business_invariant",
+                                           "error_signal_presence"):
             base_m.update(oracle_runner.measure_invariants(cfg, t0, t1))
         obs["baseline"] = Observation(
             experiment_id=experiment.experiment_id, phase="baseline",
@@ -122,6 +161,10 @@ def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
             during_m = _window_metrics(cfg, graph, ot, f0, f1)
             during_m["locust_window"] = lw
         during_m["restart_delta"] = event_collector.restart_delta(cfg, ft) - restarts_before
+        # OBS-002：错误可观测性以故障窗错误日志为判据，注入路径一律采集
+        # （采集失败返回 None = 未测量，Oracle 退回代理语义不得定罪）
+        during_m["error_log_line_count"] = oracle_runner.measure_error_logs(
+            cfg, graph, ot, f0)
         # RES-003：下游请求放大比 = 故障对象(fault_target)故障窗吞吐 / 其基线吞吐。
         # 上游 observe_target 的请求速率由 Locust 并发固定≈1x，重试风暴真正放大的是
         # 打到下游的流量，故必须取 ft 侧（fault_target==observe_target 时两者自然一致）
@@ -132,7 +175,8 @@ def execute_controlled(cfg: Config, graph, experiment: Experiment, contract,
         # Oracle 附加测量先于生效验证执行：invariant 违例等客户端侧强信号
         # 要参与 _verify_effect 判定（live-agent-05 X-84707043c3：遥测信号全负
         # 但故障窗内实测到 11 次重复扣款，故障真实命中却被压成 INCONCLUSIVE）
-        if contract.oracle.get("type") == "business_invariant":
+        if contract.oracle.get("type") in ("business_invariant",
+                                           "error_signal_presence"):
             during_m.update(oracle_runner.measure_invariants(cfg, f0, f1))
         elif contract.oracle.get("type") == "trace_continuity":
             during_m.update(oracle_runner.measure_trace_continuity(cfg, f0, f1))
@@ -279,8 +323,19 @@ def _observation_only(cfg, graph, experiment, contract, slo, run_dir):
     now = time.time()
     lookback = experiment.params.get("lookback_s", 600)
     m = _window_metrics(cfg, graph, ot, now - lookback, now)
-    m["metric_series_present"] = bool(
-        prom.available(cfg) and prom.service_red(cfg, ot).get("request_count", 0) > 0)
+    # 指标存在性 ≠ 短窗内有请求：有流量却无 RED 序列才敢判"缺失"；
+    # 安静窗口（无流量）= 未测量，不得因服务安静定罪 OBS-003
+    if prom.available(cfg):
+        red = prom.service_red(cfg, ot, window=f"{int(lookback)}s")
+        if red.get("request_count", 0) > 0:
+            m["metric_series_present"] = True
+        elif m.get("span_count", 0) > 0:
+            m["metric_series_present"] = False
+        if "metric_series_present" in m:
+            # RED 来自 collector spanmetrics（span 派生），非服务自身 /metrics
+            m["metric_series_source"] = "span_derived"
+    m["error_log_line_count"] = oracle_runner.measure_error_logs(
+        cfg, graph, ot, now - lookback)
     if contract.oracle.get("type") == "trace_continuity":
         m.update(oracle_runner.measure_trace_continuity(cfg, now - lookback, now))
     obs = {"during": Observation(
@@ -323,10 +378,21 @@ def _exploration(cfg, graph, experiment, contract, slo, run_dir, llm):
     return obs, verdict
 
 
+def _scaling_gain(base_rps: float, during_rps: float,
+                  replicas_before: int, replicas_after: int) -> float | None:
+    """扩容增益仅在副本数变化时可测：无扩容的 LOAD_VARIATION 测的是
+    负载弹性而非水平扩容增益，不得据此定罪 SCA-004；近零基线同样不可测。"""
+    if replicas_after == replicas_before or base_rps <= 1e-6:
+        return None
+    return round(during_rps / base_rps, 3)
+
+
 def _load_variation(cfg, graph, experiment, contract, slo, run_dir):
     """负载变化实验（SCA 伸缩性）：基准负载 -> 高负载，测吞吐增益。
 
     不注入故障，而是改变运行负载（方案 §4.5 LOAD_VARIATION）。
+    scaling_target 契约（SCA-004）的证据是 throughput_before_after_scale_out：
+    高负载前先 +1 副本，测完恢复；不变副本只能测负载弹性，增益不可测。
     产出 throughput_gain_ratio 供 scaling_target Oracle 判定。
     """
     experiment.status = "RUNNING"
@@ -334,6 +400,10 @@ def _load_variation(cfg, graph, experiment, contract, slo, run_dir):
     ot = experiment.observe_target
     users = int(experiment.params.get("users", cfg.workload.get("users", 20) * 3))
     dur = int(experiment.params.get("duration_s", 120))
+    pods_before = recovery_manager.pod_inventory(cfg, ot)
+    replicas_before = len(pods_before)
+    scale_out = contract.oracle.get("type") == "scaling_target"
+    patched = False
 
     # 1. 基准负载窗口
     base_proc = locust_adapter.start_background(
@@ -344,20 +414,37 @@ def _load_variation(cfg, graph, experiment, contract, slo, run_dir):
     base_m = _window_metrics(cfg, graph, ot, t0, t1)
     locust_adapter.finish_background(base_proc)
 
-    # 2. 高负载窗口
-    load_proc = locust_adapter.start_background(cfg, run_dir, users=users, duration_s=dur + 30)
-    f0 = time.time()
-    time.sleep(dur)
-    f1 = time.time()
-    during_m = _window_metrics(cfg, graph, ot, f0, f1)
-    during_m["locust_window"] = locust_adapter.window_failure_rate(load_proc, f0, f1)
-    load_stats = locust_adapter.finish_background(load_proc)
-    during_m["locust"] = load_stats
+    # 2. 扩容（仅 scaling_target 契约）：+1 副本并等待就绪，测完必须恢复
+    if scale_out and recovery_manager.scale_deployment(cfg, ot, replicas_before + 1):
+        patched = True
+        ready, _ = recovery_manager.wait_deployment_ready(cfg, ot, timeout=120)
+        if not ready:
+            experiment.notes = (experiment.notes or "") + \
+                "; scale-out not ready within 120s"
 
-    base_rps = base_m.get("throughput_rps", 0)
-    gain = during_m.get("throughput_rps", 0) / base_rps if base_rps > 1e-6 else 0.0
-    during_m["throughput_gain_ratio"] = round(gain, 3)
-    during_m["load_users"] = users
+    try:
+        # 3. 高负载窗口
+        load_proc = locust_adapter.start_background(cfg, run_dir, users=users, duration_s=dur + 30)
+        f0 = time.time()
+        time.sleep(dur)
+        f1 = time.time()
+        during_m = _window_metrics(cfg, graph, ot, f0, f1)
+        during_m["locust_window"] = locust_adapter.window_failure_rate(load_proc, f0, f1)
+        load_stats = locust_adapter.finish_background(load_proc)
+        during_m["locust"] = load_stats
+
+        base_rps = base_m.get("throughput_rps", 0)
+        pods_after = recovery_manager.pod_inventory(cfg, ot)
+        gain = _scaling_gain(base_rps, during_m.get("throughput_rps", 0),
+                             len(pods_before), len(pods_after))
+        during_m["throughput_gain_ratio"] = gain
+        if gain is None:
+            experiment.notes = (experiment.notes or "") + \
+                "; replicas unchanged or near-zero baseline, scaling gain not measurable"
+        during_m["load_users"] = users
+    finally:
+        if patched:
+            recovery_manager.scale_deployment(cfg, ot, replicas_before)
 
     obs = {"baseline": Observation(
                experiment_id=experiment.experiment_id, phase="baseline",
@@ -365,7 +452,8 @@ def _load_variation(cfg, graph, experiment, contract, slo, run_dir):
            "during": Observation(
                experiment_id=experiment.experiment_id, phase="during",
                metrics=during_m, refs={"load_csv": load_stats.get("csv_prefix")},
-               effect_verified=True, window=(f0, f1)),
+               effect_verified=(not scale_out) or len(pods_after) != len(pods_before),
+               window=(f0, f1)),
            "recovery": Observation(
                experiment_id=experiment.experiment_id, phase="recovery",
                metrics={"recovered": True, "recovery_time_s": 0}, window=(f1, f1))}

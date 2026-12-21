@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 1
+  generation: 3
   labels:
     app.kubernetes.io/component: opamp-server
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: opamp-server
   name: opamp-server
   namespace: otel-demo-full
-  resourceVersion: "34624240"
+  resourceVersion: "40694938"
   uid: 90ebd2da-c789-4a0a-9b01-6f02c4c34a2c
 spec:
   progressDeadlineSeconds: 600
@@ -70,19 +70,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T09:18:42Z"
-    lastUpdateTime: "2026-11-25T09:18:42Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:34Z"
     lastUpdateTime: "2026-11-25T09:18:42Z"
     message: ReplicaSet "opamp-server-6fc7fd74b5" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 1
+  - lastTransitionTime: "2026-12-17T20:48:05Z"
+    lastUpdateTime: "2026-12-17T20:48:05Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 3
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

@@ -59,8 +59,12 @@ def _probes_replicas(g, c, svc):
                if e["attrs"].get("role", "app") not in ("init", "sidecar")
                and (not e["attrs"].get("readiness") or not e["attrs"].get("liveness"))]
     if missing:
-        return {"state": CS.VIOLATED.value, "evidence_ids": _ids(evs),
-                "detail": f"containers missing readiness/liveness probes: {missing}"}
+        # 静态探针缺失只是风险信号，不是恢复失败的证明：RES-004 的定罪语义
+        # 是 pod 故障后恢复时长超 SLO，须由 POD_TERMINATION 动态实验确认
+        # （证据强度宪法：静态代理不得替代运行时测量定罪）。
+        return {"state": CS.RISK_UNCONFIRMED.value, "evidence_ids": _ids(evs),
+                "detail": f"containers missing readiness/liveness probes: {missing} "
+                          f"(static risk signal; recovery requires dynamic confirmation)"}
     return {"state": CS.COMPLIANT.value, "evidence_ids": _ids(evs),
             "detail": "readiness and liveness probes configured"}
 
@@ -123,11 +127,17 @@ def _config_externalized(g, c, svc):
     cfg_evs = g.evidence(subject=svc, kind="config_source", layer="source")
     env_evs = g.evidence(subject=svc, kind="env_configuration", view="OBSERVED_CONFIG")
     ids = _ids(cfg_evs + env_evs)
-    if cfg_evs and any(e["attrs"].get("env") for e in env_evs):
+    # 部署层 OBSERVED_CONFIG 是权威事实：env/envFrom 在位即配置由部署
+    # 外部注入（覆盖源码默认值），源码扫到硬编码端点不构成违规——
+    # 判定须与部署层测量一致，不能只看 source 层证据缺失就定罪。
+    if any(e["attrs"].get("env") or e["attrs"].get("env_from") for e in env_evs):
+        return {"state": CS.COMPLIANT.value, "evidence_ids": ids,
+                "detail": "configuration externalized via deployment env/envFrom"}
+    if cfg_evs:
         return {"state": CS.COMPLIANT.value, "evidence_ids": ids,
                 "detail": "configuration read from environment"}
     hard = g.evidence(subject=svc, kind="hardcoded_config_evidence", layer="source")
-    if hard and not cfg_evs:
+    if hard:
         return {"state": CS.VIOLATED.value, "evidence_ids": _ids(hard),
                 "detail": f"{len(hard)} hardcoded endpoints without env config"}
     return {"state": CS.RISK_UNCONFIRMED.value, "evidence_ids": ids,
@@ -152,8 +162,13 @@ def _desired_observed(g, c, svc):
             if dr is not None and orr is not None and dr != orr:
                 diffs.append(f"replicas desired={dr} observed={orr}")
         elif kind == "resource_configuration":
-            dk = {(a.get("container"), str(a.get("limits"))) for a in d_attrs}
-            ok = {(a.get("container"), str(a.get("limits"))) for a in o_attrs}
+            # 规范化比对：空定义（{}/None）语义等价；键序无关。
+            # 旧实现 str(limits) 直接比较，init 容器 DESIRED={} vs OBSERVED=None
+            # 与字典键序差异都会造成假漂移。
+            def _canon(limits):
+                return tuple(sorted((limits or {}).items()))
+            dk = {(a.get("container"), _canon(a.get("limits"))) for a in d_attrs}
+            ok = {(a.get("container"), _canon(a.get("limits"))) for a in o_attrs}
             if dk != ok:
                 diffs.append("resource limits drift")
     img_des = g.evidence(subject=svc, kind="container_image", view="DESIRED_CONFIG")
@@ -224,8 +239,12 @@ def _timeout_calls(g, c, svc):
     dep_evs = g.evidence(subject=svc, kind="service_dependency")
     ids = _ids(evs + dep_evs)
     if evs:
-        return {"state": CS.COMPLIANT.value, "evidence_ids": ids,
-                "detail": f"timeout patterns found ({len(evs)} sites), deps={deps}"}
+        # 存在 timeout 模式仅证明服务有超时实践，无法静态证明全部下游
+        # 调用有界（实测：boutique checkout/frontend 的 WithTimeout 均在
+        # collector 连接初始化，业务调用无保护）。与 _retry_bounded 同语义：
+        # 命中模式但无法静态确认覆盖 -> 待动态验证，不提前关闭假设。
+        return {"state": CS.RISK_UNCONFIRMED.value, "evidence_ids": ids,
+                "detail": f"timeout patterns found ({len(evs)} sites) but per-call coverage unverified, deps={deps}"}
     return {"state": CS.RISK_UNCONFIRMED.value, "evidence_ids": ids,
             "detail": f"no timeout pattern for calls to {deps}"}
 

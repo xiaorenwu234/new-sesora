@@ -14,7 +14,10 @@ from common.models import Evidence
 
 RULES = REPO_ROOT / "collectors" / "source" / "rules" / "maturity_patterns.yaml"
 EXCLUDES = ["genproto", "node_modules", "tests", "test", ".git", "build", "dist",
-            "gradle", "obj", "bin", "pb", "generated"]
+            "gradle", "obj", "bin", "pb", "generated",
+            # 测试/e2e 代码不是生产行为证据（实测：otel frontend 的
+            # timeout 证据全部来自 cypress/e2e 测试文件，误判 RES-001 C）
+            "cypress", "e2e", "__tests__", "fixtures"]
 
 
 def service_of_path(path: str, profile: dict) -> str | None:
@@ -44,6 +47,13 @@ def collect(cfg: Config, profile: dict) -> list[Evidence]:
         raise RuntimeError("semgrep 未安装：pip install semgrep（sesora 环境）")
     except subprocess.TimeoutExpired:
         raise RuntimeError("semgrep 扫描超时")
+    # 配置级错误（如规则 YAML 无效）会让 results 恒为空，静默降级会掩盖
+    # 整条源码证据链路失效，必须硬失败暴露
+    fatal = [e for e in data.get("errors", [])
+             if e.get("type") == "SemgrepError" or e.get("code") in (5, 7)]
+    if fatal:
+        raise RuntimeError("semgrep 配置错误: " + "; ".join(
+            e.get("message", "")[:200] for e in fatal[:3]))
 
     evidence: list[Evidence] = []
     for r in data.get("results", []):

@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 1
+  generation: 3
   labels:
     app.kubernetes.io/component: flagd
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: flagd
   name: flagd
   namespace: otel-demo-full
-  resourceVersion: "34624239"
+  resourceVersion: "40675055"
   uid: 75f46865-9194-4d9f-bdfb-ec52bc03e9f8
 spec:
   progressDeadlineSeconds: 600
@@ -155,19 +155,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T09:18:42Z"
-    lastUpdateTime: "2026-11-25T09:18:42Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:34Z"
     lastUpdateTime: "2026-11-25T09:18:42Z"
     message: ReplicaSet "flagd-84594fb8d8" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 1
+  - lastTransitionTime: "2026-12-17T19:30:46Z"
+    lastUpdateTime: "2026-12-17T19:30:46Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 3
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

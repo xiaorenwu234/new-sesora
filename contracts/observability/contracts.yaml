@@ -35,7 +35,7 @@ hypothesis:
     to operators.
   missing_evidence: [error_signal_during_fault]
 verification:
-  actions: [DEPENDENCY_UNAVAILABLE, OBSERVATION_ONLY, LOG_DEEP_DIVE]
+  actions: [DEPENDENCY_UNAVAILABLE, NETWORK_DELAY, NETWORK_LOSS, OBSERVATION_ONLY, LOG_DEEP_DIVE]
   workload: predefined_business_scenario
 oracle:
   type: error_signal_presence
@@ -79,7 +79,7 @@ hypothesis:
     hop, blocking diagnosis.
   missing_evidence: [error_span_attribution_during_fault]
 verification:
-  actions: [NETWORK_DELAY, DEPENDENCY_UNAVAILABLE]
+  actions: [NETWORK_DELAY, NETWORK_LOSS, DEPENDENCY_UNAVAILABLE]
   workload: predefined_business_scenario
 oracle:
   type: fault_localization

@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 1
+  generation: 3
   labels:
     app.kubernetes.io/component: email
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: email
   name: email
   namespace: otel-demo-full
-  resourceVersion: "34624210"
+  resourceVersion: "40674892"
   uid: f28c3d7a-4c65-4fde-8ae5-5d5bf44ca451
 spec:
   progressDeadlineSeconds: 600
@@ -86,19 +86,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T09:18:41Z"
-    lastUpdateTime: "2026-11-25T09:18:41Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:34Z"
     lastUpdateTime: "2026-11-25T09:18:41Z"
     message: ReplicaSet "email-6d666898df" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 1
+  - lastTransitionTime: "2026-12-17T19:30:41Z"
+    lastUpdateTime: "2026-12-17T19:30:41Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 3
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

@@ -17,6 +17,8 @@ content 只含最终答案并受约束解码约束，两者兼得。
 from __future__ import annotations
 
 import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Type
 
 from pydantic import BaseModel
@@ -32,7 +34,11 @@ class LLMClient:
         self.base_url = lc.get("base_url") or os.environ.get("CNAA_LLM_BASE_URL")
         self.api_key = os.environ.get(lc.get("api_key_env", "CNAA_LLM_API_KEY"), "")
         self.enable_thinking = bool(lc.get("enable_thinking", True))
+        # 独立调用的并发度（逐假设 review/提议等无依赖循环）；
+        # vLLM 连续批处理下并发请求共享前缀缓存，总吞吐显著高于串行
+        self.max_concurrency = max(1, int(lc.get("max_concurrency", 4)))
         self.tokens_used = 0
+        self._token_lock = threading.Lock()
         self._chat = None
         if self.api_key:
             try:
@@ -54,7 +60,8 @@ class LLMClient:
 
     def _count(self, msg) -> None:
         um = getattr(msg, "usage_metadata", None) or {}
-        self.tokens_used += int(um.get("total_tokens", 0) or 0)
+        with self._token_lock:
+            self.tokens_used += int(um.get("total_tokens", 0) or 0)
 
     def complete_structured(self, system: str, user: str,
                             schema: Type[BaseModel]) -> dict | None:
@@ -70,6 +77,19 @@ class LLMClient:
             return parsed.model_dump() if parsed is not None else None
         except Exception:
             return None
+
+    def map_structured(self, system: str, prompts: list[str],
+                       schema: Type[BaseModel]) -> list[dict | None]:
+        """独立结构化调用的保序并发批量版：结果与 prompts 一一对应，
+        单项失败为 None（调用方逐项走启发式回退）。仅适用于调用间
+        无数据依赖的场景；并发度 llm.max_concurrency，1 时退化为串行。"""
+        if not prompts:
+            return []
+        if not self.available() or self.max_concurrency <= 1:
+            return [self.complete_structured(system, p, schema) for p in prompts]
+        with ThreadPoolExecutor(max_workers=self.max_concurrency) as ex:
+            return list(ex.map(
+                lambda p: self.complete_structured(system, p, schema), prompts))
 
     def complete_json(self, system: str, user: str, schema_hint: str = "") -> dict | None:
         """要求 LLM 输出 JSON；失败或不可用时返回 None（调用方走启发式回退）。"""

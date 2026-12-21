@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 3
+  generation: 5
   labels:
     app.kubernetes.io/component: load-generator
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: load-generator
   name: load-generator
   namespace: otel-demo-full
-  resourceVersion: "34854388"
+  resourceVersion: "40675040"
   uid: e6d63e5a-e56f-408a-9d87-ae53f896c09c
 spec:
   progressDeadlineSeconds: 600
@@ -103,13 +103,13 @@ status:
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  - lastTransitionTime: "2026-11-26T07:25:58Z"
-    lastUpdateTime: "2026-11-26T07:25:58Z"
+  - lastTransitionTime: "2026-12-17T19:30:46Z"
+    lastUpdateTime: "2026-12-17T19:30:46Z"
     message: Deployment has minimum availability.
     reason: MinimumReplicasAvailable
     status: "True"
     type: Available
-  observedGeneration: 3
+  observedGeneration: 5
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

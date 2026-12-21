@@ -7,9 +7,10 @@
 """
 from __future__ import annotations
 
+import time
+
 from common.config import Config
 from common.models import ContractState as CS
-from active_verification.action_generator import EXPLORATION_ACTIONS
 from collectors.runtime import jaeger_collector as jaeger
 
 MIN_SAMPLES = 20          # 窗口内最少 Span 样本量
@@ -38,18 +39,22 @@ def run_oracle(cfg: Config, contract, experiment: dict, obs: dict,
     reasons, comparisons = [], []
     sufficient = during.get("span_count", 0) >= MIN_SAMPLES or \
         during.get("request_count", 0) >= MIN_SAMPLES
+    sample_gate_only = True   # 样本闸门是否为唯一不充分原因
     if not sufficient:
         reasons.append(f"insufficient samples in fault window "
                        f"(spans={during.get('span_count', 0)})")
     if action == "OBSERVATION_ONLY" and otype in FAULT_REQUIRED_ORACLES:
         sufficient = False
+        sample_gate_only = False
         reasons.append("observation-only cannot confirm fault-dependent hypothesis")
-    # 只读深挖的 error_signal_presence 专用语义：自然窗口检到错误信号 ->
-    # 可观测性成立；未检到 -> 无错误样本不能断言"吞异常"，需注入确认
-    if action in EXPLORATION_ACTIONS and otype == "error_signal_presence" \
-            and during.get("error_count", 0) == 0:
+    # error_signal_presence 语义：窗口内无任何错误样本时无法断言"吞异常"，
+    # 需能产生错误的故障窗确认（只读深挖与注入实验同口径）
+    if otype == "error_signal_presence" \
+            and during.get("error_count", 0) == 0 \
+            and during.get("error_log_line_count", 0) == 0:
         sufficient = False
-        reasons.append("no error samples in read-only window; "
+        sample_gate_only = False
+        reasons.append("no error samples in window; "
                        "fault injection needed to confirm")
 
     violated = False
@@ -61,18 +66,28 @@ def run_oracle(cfg: Config, contract, experiment: dict, obs: dict,
         resolved[metric] = _lookup(slo, contract, metric, target)
 
     if otype == "slo_violation":
+        # oracle-aware 充分性：恢复窗指标（recovery_time_s）的测量不依赖
+        # 故障窗 span 样本量——低流量服务故障窗 spans=0 但恢复时长已实测
+        # 时，不得被一刀切样本闸门误杀为 INCONCLUSIVE。
+        recovery_sourced, recovery_measured = bool(resolved), bool(resolved)
         for metric, th in resolved.items():
             if th is None:
                 continue
             val = _m(during, metric)
             if metric == "recovery_time_s":
                 val = recovery.get("recovery_time_s")
+            else:
+                recovery_sourced = False
             if metric == "restart_count":
                 val = during.get("restart_delta", 0)
             if val is None:
                 reasons.append(f"metric {metric} unavailable")
                 sufficient = False
+                sample_gate_only = False
+                recovery_measured = False
                 continue
+            if metric != "recovery_time_s":
+                recovery_measured = False
             bad = val > th
             base_val = _m(baseline, metric)
             comparisons.append({"metric": metric, "value": val, "threshold": th,
@@ -83,6 +98,13 @@ def run_oracle(cfg: Config, contract, experiment: dict, obs: dict,
                 if base_val is not None and base_val > th:
                     reasons.append(f"{metric} already violated at baseline "
                                    f"(pre-existing, attribution caution)")
+        if recovery_sourced and recovery_measured and sample_gate_only \
+                and not sufficient:
+            sufficient = True
+            reasons = [r for r in reasons
+                       if not r.startswith("insufficient samples")]
+            reasons.append("fault-window samples sparse but recovery-time "
+                           "measurement is sample-independent (measured)")
     elif otype == "business_invariant":
         inv = during.get("invariant_violations")
         th = resolved.get("invariant_violations", 0)
@@ -111,17 +133,58 @@ def run_oracle(cfg: Config, contract, experiment: dict, obs: dict,
             violated = ratio > th
     elif otype == "error_signal_presence":
         required = resolved.get("error_signal_detected", True)
-        detected = during.get("error_count", 0) > 0
+        err = during.get("error_count", 0)
+        logs = during.get("error_log_line_count", during.get("error_log_count"))
+        if logs is None:
+            # 错误日志未测量时退回错误 span 代理（旧语义，不得据此定罪吞异常）
+            detected = err > 0
+        else:
+            # 错误可观测性以错误日志为准：有错误 span 但零错误日志 = 吞异常
+            detected = logs > 0
+            if err > 0 and logs == 0:
+                # 佐证门禁：吞异常定罪须伴随用户可见/业务级损害。
+                # 优雅降级（静默兜底）同样产生错误 span 且不打错误日志，
+                # 但用户无感，不得仅凭"span 有/日志无"定罪；
+                # 无佐证时降为 INCONCLUSIVE（两种语义不可区分）
+                lw = during.get("locust_window") or {}
+                blw = baseline.get("locust_window") or {}
+                loc_delta = (lw.get("error_rate") or 0) - \
+                    (blw.get("error_rate") or 0)
+                inv_delta = (during.get("invariant_violations") or 0) - \
+                    (baseline.get("invariant_violations") or 0)
+                if loc_delta > 0.02 or inv_delta > 0:
+                    reasons.append("error spans present but zero error-level log "
+                                   "lines (exceptions swallowed)")
+                else:
+                    sufficient = False
+                    reasons.append("error spans without error logs but no "
+                                   "user-visible harm; swallowing vs graceful "
+                                   "degradation indistinguishable")
         comparisons.append({"metric": "error_signal_detected", "value": detected,
                             "threshold": required, "exceeded": required and not detected})
         violated = required and not detected
     elif otype == "metric_presence":
-        present = during.get("metric_series_present", False)
+        if "metric_series_present" not in during:
+            # 故障实验路径未测量指标存在性：缺测不等于缺失，不得定罪
+            sufficient = False
+            reasons.append("metric series presence not measured")
+            present = False
+        else:
+            present = during.get("metric_series_present", False)
         required = resolved.get("metric_series_present", True)
         comparisons.append({"metric": "metric_series_present", "value": present,
                             "threshold": required, "exceeded": required and not present})
         violated = required and not present
-        sufficient = True   # 存在性检查不需要大样本
+        if "metric_series_present" in during:
+            if present and during.get("metric_series_source") == "span_derived":
+                # 防伪：span 派生 RED 只证明链路有流量，不能证明服务自身
+                # 暴露 metrics 端点；"存在"不足以定合规，降为 INCONCLUSIVE。
+                # 缺失定罪路径（有流量却无序列）不受影响
+                sufficient = False
+                reasons.append("RED series are span-derived (collector spanmetrics), "
+                               "not proof the service exposes its own metrics endpoint")
+            else:
+                sufficient = True   # 存在性检查不需要大样本
     elif otype == "fault_localization":
         acc = during.get("localization_accuracy")
         th = resolved.get("localization_accuracy", 0.8)
@@ -178,8 +241,9 @@ def _lookup(slo: dict, contract, metric: str, target: str):
 def measure_invariants(cfg: Config, start_s: float, end_s: float) -> dict:
     """业务不变量（Trace 推导）：一次成功下单必须恰好一次成功扣款。
 
-    检查 checkoutservice PlaceOrder Trace 内 PaymentService/Charge Span 数：
-    >1 => 重复扣款（重试一致性缺陷的直接证据）。
+    检查 PlaceOrder Trace 内 paymentservice 服务端 Charge Span 数：
+    >1 => 重复扣款。只数服务端 span：客户端+服务端各一条 Charge 是
+    一次正常扣款的固有形态，混计会把每个正常订单误判为违例。
     """
     traces = jaeger.fetch_traces(cfg, "checkoutservice", start_s, end_s, limit=500)
     violations, checked = [], 0
@@ -192,7 +256,7 @@ def measure_invariants(cfg: Config, start_s: float, end_s: float) -> dict:
         if not has_order:
             continue
         checked += 1
-        charges = [op for svc, op in ops if "Charge" in op]
+        charges = [op for svc, op in ops if svc == "paymentservice" and "Charge" in op]
         if len(charges) > 1:
             violations.append({"trace_id": tr.get("traceID"),
                                "charge_count": len(charges),
@@ -222,6 +286,34 @@ def measure_trace_continuity(cfg: Config, start_s: float, end_s: float) -> dict:
                 break
     return {"broken_trace_ratio": broken / len(seen) if seen else 0.0,
             "traces_checked": len(seen)}
+
+
+def measure_error_logs(cfg: Config, graph, svc: str, start_s: float) -> int | None:
+    """窗口内目标服务错误级日志行数（OBS-002 判据，与独立 harness 同口径）。
+
+    error/exception/failed/panic 大小写不敏感子串命中；汇总全部 Running pod。
+    采集失败返回 None（未测量 ≠ 零，Oracle 不得据此定罪）。
+    """
+    try:
+        from collectors.deployment.k8s_collector import load_apis
+        core, _, _, _ = load_apis(cfg)
+        lab = graph.latest_evidence(svc, "labels_annotations", view="OBSERVED_CONFIG")
+        labels = (lab or {}).get("attrs", {}).get("pod_labels") or {"app": svc}
+        sel = ",".join(f"{k}={v}" for k, v in labels.items())
+        ns = cfg.kubernetes.namespace
+        since = max(int(time.time() - start_s), 1)
+        total = 0
+        for pod in core.list_namespaced_pod(ns, label_selector=sel).items:
+            if (pod.status.phase or "") != "Running":
+                continue
+            raw = core.read_namespaced_pod_log(
+                pod.metadata.name, ns, since_seconds=since) or ""
+            total += sum(1 for ln in raw.splitlines()
+                         if any(w in ln.lower() for w in
+                                ("error", "exception", "failed", "panic")))
+        return total
+    except Exception:
+        return None
 
 
 def measure_localization(cfg: Config, fault_target: str, start_s: float,

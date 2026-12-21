@@ -23,6 +23,9 @@ SYSTEM = """你是验证实验设计专家。给定假设、跨层证据摘要�
   不注入故障，执行时由探索器在只读工具白名单内有界多步深挖（日志/trace/指标/配置/源码），
   成本低风险零，适合先行取证；仅适用于只读可判定的契约（trace 连续性/错误信号/指标存在性）。
 策略：证据缺口可被深挖覆盖时优先提议深挖，深挖不足再提议注入。
+网络类故障（NETWORK_*/DEPENDENCY_UNAVAILABLE）的 SLO 影响显现在故障对象的
+上游调用者：观测对象应选上游调用者（查跨层证据摘要中的依赖关系），
+而非故障对象自身；故障对象则选假设目标服务的下游依赖。
 约束：只能使用给定动作类型；故障对象不得是受保护服务；参数必须在给定边界内；
 不得修改 Oracle 阈值。提议只是候选，最终由效用算法与安全集裁决。"""
 
@@ -60,13 +63,13 @@ class ExperimentProposer:
         protected = self.cfg.safety.get("protected_services", [])
         action_info = {a: sorted(ag.ACTION_PROVIDES[a]) for a in allowed}
         hyps_by_id = {h.hypothesis_id: h for h in unresolved}
-        out: list[dict] = []
+        jobs, prompts = [], []
         for h in eligible[:3]:
             c = contracts_by_id.get(h.contract_id)
             if c is None:
                 continue
             summary = self.tools.subgraph(h.target)
-            prompt = (
+            prompts.append(
                 f"假设: {h.statement}\n契约: {c.id} {c.name}\n"
                 f"目标服务: {h.target}\n缺失证据: {h.missing_evidence}\n"
                 f"当前状态: {h.status}\n"
@@ -75,7 +78,12 @@ class ExperimentProposer:
                 f"受保护服务(禁止作为故障对象): {protected}\n"
                 f"参数边界: {json.dumps(_param_bounds())}\n"
                 "请提议最多 2 个能补齐上述证据缺口的候选实验。")
-            res = self.llm.complete_structured(SYSTEM, prompt, ProposalList)
+            jobs.append(h)
+        # 逐假设提议相互独立：保序并发；归一化与 limit 截断仍按原顺序，
+        # 产出候选与串行完全一致
+        results = self.llm.map_structured(SYSTEM, prompts, ProposalList)
+        out: list[dict] = []
+        for h, res in zip(jobs, results):
             if not res or not isinstance(res.get("proposals"), list):
                 continue
             for p in res["proposals"][:2]:

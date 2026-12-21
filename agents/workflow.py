@@ -35,7 +35,7 @@ def build_workflow():
 
     def n_select(state):
         ctx = state["ctx"]
-        if ctx.iterations > ctx.budget.max_experiments + 2:
+        if ctx.iterations > 3 * ctx.budget.max_experiments + 6:
             ctx.stop_reason = "iteration_cap"
             return {"candidate": None}
         best = pipeline.step_select(ctx)

@@ -1,0 +1,259 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  annotations:
+    meta.helm.sh/release-name: nacosdb
+    meta.helm.sh/release-namespace: train-ticket
+  creationTimestamp: "2026-11-26T16:09:46Z"
+  generation: 7
+  labels:
+    app: nacosdb-mysql
+    app.kubernetes.io/managed-by: Helm
+    chart: mysql-1.0.0
+    heritage: Helm
+    release: nacosdb
+  name: nacosdb-mysql
+  namespace: train-ticket
+  resourceVersion: "40684770"
+  uid: aee0085b-ed21-4821-aac6-30339b5ebf02
+spec:
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: OrderedReady
+  replicas: 2
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: nacosdb-mysql
+      release: nacosdb
+  serviceName: nacosdb-mysql
+  template:
+    metadata:
+      annotations:
+        checksum/config: b90c58b7645b67552901e093109469a55f3033e6fb12ecaf096606a107f0be2f
+      labels:
+        app: nacosdb-mysql
+        release: nacosdb
+        role: candidate
+    spec:
+      containers:
+      - env:
+        - name: MYSQL_REPL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: mysql-replication-password
+              name: nacosdb-mysql
+        - name: MYSQL_DATABASE
+          value: nacos
+        - name: MYSQL_USER
+          value: nacos
+        - name: MYSQL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: mysql-password
+              name: nacosdb-mysql
+        image: docker.m.daocloud.io/radondb/percona:5.7.34
+        imagePullPolicy: IfNotPresent
+        livenessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - mysqladmin ping -uroot
+          failureThreshold: 3
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 5
+        name: mysql
+        ports:
+        - containerPort: 3306
+          name: mysql
+          protocol: TCP
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - mysql -uroot -e "SELECT 1"
+          failureThreshold: 3
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 1
+        resources:
+          limits:
+            cpu: 500m
+            memory: 1Gi
+          requests:
+            cpu: 5m
+            memory: 32Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /var/lib/mysql
+          name: data
+        - mountPath: /etc/mysql/conf.d
+          name: conf
+        - mountPath: /var/log/mysql
+          name: logs
+      - env:
+        - name: MYSQL_REPL_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: mysql-replication-password
+              name: nacosdb-mysql
+        - name: POD_HOSTNAME
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: metadata.name
+        - name: HOST
+          value: $(POD_HOSTNAME).nacosdb-mysql.train-ticket
+        - name: LEADER_START_CMD
+          value: /scripts/leader-start.sh
+        - name: LEADER_STOP_CMD
+          value: /scripts/leader-stop.sh
+        - name: Master_SysVars
+          value: sync_binlog=default;innodb_flush_log_at_trx_commit=default
+        - name: Slave_SysVars
+          value: sync_binlog=1000;innodb_flush_log_at_trx_commit=1
+        image: docker.m.daocloud.io/radondb/xenon:1.1.5-helm
+        imagePullPolicy: IfNotPresent
+        lifecycle:
+          postStart:
+            exec:
+              command:
+              - sh
+              - -c
+              - until (xenoncli xenon ping && xenoncli cluster add "$(/scripts/create-peers.sh)")
+                > /dev/null 2>&1; do sleep 2; done
+        livenessProbe:
+          exec:
+            command:
+            - pgrep
+            - xenon
+          failureThreshold: 3
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 5
+        name: xenon
+        ports:
+        - containerPort: 8801
+          name: xenon
+          protocol: TCP
+        readinessProbe:
+          exec:
+            command:
+            - sh
+            - -c
+            - xenoncli xenon ping
+          failureThreshold: 3
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 1
+        resources:
+          limits:
+            cpu: 100m
+            memory: 256Mi
+          requests:
+            cpu: 1m
+            memory: 16Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /scripts
+          name: scripts
+      - command:
+        - tail
+        - -f
+        - /logs/mysql-slow.log
+        image: docker.m.daocloud.io/library/busybox:1.32
+        imagePullPolicy: IfNotPresent
+        name: slowlog
+        resources: {}
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /logs
+          name: logs
+      dnsPolicy: ClusterFirst
+      initContainers:
+      - args:
+        - |
+          # Generate mysql server-id from pod ordinal index.
+          ordinal=$(echo $(hostname) | tr -cd "[0-9]")
+          # Copy server-id.conf adding offset to avoid reserved server-id=0 value.
+          cat /mnt/config-map/server-id.cnf | sed s/@@SERVER_ID@@/$((100 + $ordinal))/g > /mnt/conf.d/server-id.cnf
+          # Copy appropriate conf.d files from config-map to config mount.
+          cp -f /mnt/config-map/node.cnf /mnt/conf.d/
+          cp -f /mnt/config-map/*.sh /mnt/scripts/
+          chmod +x /mnt/scripts/*
+          # remove lost+found.
+          rm -rf /mnt/data/lost+found
+        command:
+        - sh
+        - -c
+        image: docker.m.daocloud.io/library/busybox:1.32
+        imagePullPolicy: IfNotPresent
+        name: init-mysql
+        resources: {}
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /mnt/conf.d
+          name: conf
+        - mountPath: /mnt/scripts
+          name: scripts
+        - mountPath: /mnt/config-map
+          name: config-map
+        - mountPath: /mnt/data
+          name: data
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      serviceAccount: nacosdb-mysql
+      serviceAccountName: nacosdb-mysql
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - emptyDir: {}
+        name: conf
+      - emptyDir: {}
+        name: scripts
+      - emptyDir: {}
+        name: logs
+      - configMap:
+          defaultMode: 420
+          name: nacosdb-mysql
+        name: config-map
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+    type: RollingUpdate
+  volumeClaimTemplates:
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 1Gi
+      volumeMode: Filesystem
+    status:
+      phase: Pending
+status:
+  availableReplicas: 2
+  collisionCount: 0
+  currentReplicas: 2
+  currentRevision: nacosdb-mysql-75cd589cb9
+  observedGeneration: 7
+  readyReplicas: 2
+  replicas: 2
+  updateRevision: nacosdb-mysql-75cd589cb9
+  updatedReplicas: 2

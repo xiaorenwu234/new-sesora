@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-admin-route-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":16113}],"selector":{"app":"ts-admin-route-service"}}}
+  creationTimestamp: "2026-11-26T17:32:47Z"
+  name: ts-admin-route-service
+  namespace: train-ticket
+  resourceVersion: "34966735"
+  uid: a1cd7170-5cfd-4761-ae95-cd71312255dd
+spec:
+  clusterIP: 10.99.6.161
+  clusterIPs:
+  - 10.99.6.161
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 16113
+    protocol: TCP
+    targetPort: 16113
+  selector:
+    app: ts-admin-route-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

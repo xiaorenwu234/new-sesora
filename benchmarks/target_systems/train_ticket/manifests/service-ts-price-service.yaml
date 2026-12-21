@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-price-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":16579}],"selector":{"app":"ts-price-service"}}}
+  creationTimestamp: "2026-11-26T17:32:50Z"
+  name: ts-price-service
+  namespace: train-ticket
+  resourceVersion: "34966837"
+  uid: 7d06522e-954b-4451-80f5-1b60bc5ffb45
+spec:
+  clusterIP: 10.106.167.60
+  clusterIPs:
+  - 10.106.167.60
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 16579
+    protocol: TCP
+    targetPort: 16579
+  selector:
+    app: ts-price-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

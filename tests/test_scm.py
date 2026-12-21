@@ -145,8 +145,23 @@ class TestScmChecks(unittest.TestCase):
         self.assertEqual(check(FakeGraph([clean]), c, "repo/test-system")["state"], "COMPLIANT")
         shallow = _ev("repo_metadata", dict(clean.attrs, shallow=True))
         self.assertEqual(check(FakeGraph([shallow]), c, "repo/test-system")["state"],
+                         "VIOLATED")
+        dirty_only = _ev("repo_metadata", dict(clean.attrs, dirty=True))
+        self.assertEqual(check(FakeGraph([dirty_only]), c, "repo/test-system")["state"],
                          "RISK_UNCONFIRMED")
         self.assertEqual(check(FakeGraph([]), c, "repo/test-system")["state"], "INCONCLUSIVE")
+
+    def test_branch_release_no_tags_convict(self):
+        c = _contract("branch_release_management")
+        meta = _ev("repo_metadata", {"available": True, "shallow": False,
+                                     "remotes": ["https://example.com/r.git"]})
+        no_tags = _ev("release_management", {"tag_count": 0, "semver_tag_count": 0})
+        self.assertEqual(check(FakeGraph([meta, no_tags]), c, "repo/test-system")["state"],
+                         "VIOLATED")
+        stale = _ev("release_management", {"tag_count": 2, "semver_tag_count": 2,
+                                           "commits_since_last_tag": 500})
+        self.assertEqual(check(FakeGraph([meta, stale]), c, "repo/test-system")["state"],
+                         "RISK_UNCONFIRMED")
 
     def test_ci_absence_is_violation(self):
         c = _contract("ci_pipeline_present")
@@ -245,7 +260,7 @@ class TestScmWiring(unittest.TestCase):
             states = {c.id: r["state"] for c, _, r in direct}
             self.assertEqual(states["SCM-004"], "VIOLATED")   # 无 CI
             self.assertEqual(states["SCM-005"], "VIOLATED")   # .env 入库
-            self.assertEqual(states["SCM-001"], "RISK_UNCONFIRMED")  # 无 remote
+            self.assertEqual(states["SCM-001"], "VIOLATED")  # 无 remote 是硬事实
             self.assertEqual(states["SCM-002"], "COMPLIANT")  # conventional 提交
             self.assertTrue(all(t == "repo/test-system" for _, t, _ in direct))
 

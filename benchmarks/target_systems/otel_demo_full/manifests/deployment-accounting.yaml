@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 4
+  generation: 6
   labels:
     app.kubernetes.io/component: accounting
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: accounting
   name: accounting
   namespace: otel-demo-full
-  resourceVersion: "34651991"
+  resourceVersion: "40674887"
   uid: 3a3d638d-e7d1-45a5-b445-6c00e2e41715
 spec:
   progressDeadlineSeconds: 600
@@ -90,19 +90,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T11:58:52Z"
-    lastUpdateTime: "2026-11-25T11:58:52Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:32Z"
     lastUpdateTime: "2026-11-25T11:58:52Z"
     message: ReplicaSet "accounting-5b4f475bd6" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 4
+  - lastTransitionTime: "2026-12-17T19:30:40Z"
+    lastUpdateTime: "2026-12-17T19:30:40Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 6
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

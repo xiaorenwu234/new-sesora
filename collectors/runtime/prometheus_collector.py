@@ -40,6 +40,57 @@ def _range(cfg, query, now):
         yield series["metric"], [(ts, value) for ts, value in points if math.isfinite(value)]
 
 
+def _usage_fallback(cfg: Config, profile: dict, snapshot: dict, now: float):
+    """Prometheus 无 cAdvisor 序列时经 metrics-server API 采样容器用量。
+
+    与 Prometheus 路径产出同构 container_usage 证据（mean/peak）；多轮采样
+    取峰值，口径与独立审计的 kubectl top --containers 一致。缺测不虚构：
+    API 不可达或无数据时返回空（覆盖率缺口原则）。
+    """
+    from kubernetes import client, config as k8s_config
+    from kubernetes.utils.quantity import parse_quantity
+    try:
+        k8s_config.load_kube_config(config_file=cfg.kubernetes.kubeconfig)
+        api = client.CustomObjectsApi()
+        ns = cfg.kubernetes.namespace
+        deployments = {spec.get("deployment") or service: service
+                       for service, spec in (profile.get("service_mapping") or {}).items()}
+        peaks = {}
+        rounds = 4
+        for i in range(rounds):
+            pods = api.list_namespaced_custom_object(
+                "metrics.k8s.io", "v1beta1", ns, "pods").get("items", [])
+            for pod in pods:
+                name = pod["metadata"]["name"]
+                owner = snapshot.get("pods", {}).get(name, {}).get("owner")
+                service = deployments.get(owner)
+                if not service:
+                    continue
+                for cont in pod.get("containers", []):
+                    usage = cont.get("usage") or {}
+                    key = (service, cont["name"])
+                    slot = peaks.setdefault(key, {"cpu": [], "memory": []})
+                    for metric in ("cpu", "memory"):
+                        if usage.get(metric):
+                            slot[metric].append(float(parse_quantity(usage[metric])))
+            if i < rounds - 1:
+                time.sleep(15)
+        evidence = []
+        for (service, container), samples in peaks.items():
+            attrs = {"container": container}
+            for metric, values in samples.items():
+                if values:
+                    attrs[metric] = {"mean": sum(values) / len(values), "peak": max(values)}
+            if len(attrs) > 1:
+                evidence.append(Evidence("container_usage", "runtime", service, attrs,
+                                         "metrics_server", "metrics.k8s.io pod metrics, 4 samples over 45s",
+                                         f"metrics.k8s.io/v1beta1/namespaces/{ns}/pods",
+                                         system_id=cfg.system_id, collected_at=now))
+        return evidence
+    except Exception:
+        return []
+
+
 def architecture_metrics(cfg, profile, snapshot, now, calls_metric):
     namespace = cfg.kubernetes.namespace
     mapping = profile.get("service_mapping") or {}
@@ -168,5 +219,10 @@ def collect(cfg: Config, profile: dict, snapshot: dict | None = None) -> dict:
     if snapshot is not None:
         architecture, errors = architecture_metrics(cfg, profile, snapshot, now, metric)
         evs.extend(architecture)
+        if not any(e.kind == "container_usage" for e in evs):
+            fallback = _usage_fallback(cfg, profile, snapshot, now)
+            evs.extend(fallback)
+            if not fallback:
+                errors["container_usage"] = "no cAdvisor series and metrics-server fallback unavailable"
     return {"evidence": evs, "available": True, "calls_metric": metric,
             "architecture_metric_errors": errors}

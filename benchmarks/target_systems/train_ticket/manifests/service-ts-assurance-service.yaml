@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-assurance-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":18888}],"selector":{"app":"ts-assurance-service"}}}
+  creationTimestamp: "2026-11-26T17:32:48Z"
+  name: ts-assurance-service
+  namespace: train-ticket
+  resourceVersion: "34966749"
+  uid: 9f3e683d-2d2b-49b0-bc8b-e38914032616
+spec:
+  clusterIP: 10.101.36.64
+  clusterIPs:
+  - 10.101.36.64
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 18888
+    protocol: TCP
+    targetPort: 18888
+  selector:
+    app: ts-assurance-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

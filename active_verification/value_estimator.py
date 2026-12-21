@@ -12,7 +12,14 @@ P(resolve) 采用可解释启发式分解：
 """
 from __future__ import annotations
 
-from common.models import READONLY_ACTIONS
+from common.models import READONLY_ACTIONS, ActionType as AT
+from active_verification.action_generator import FAULT_ON_DOWNSTREAM
+
+# 故障场景型动作：FAULT_ON_DOWNSTREAM 契约的缺陷只在特定下游故障窗暴露
+_FAULT_SCENARIO_ACTIONS = frozenset({
+    AT.NETWORK_DELAY.value, AT.NETWORK_LOSS.value,
+    AT.DEPENDENCY_UNAVAILABLE.value,
+})
 
 # 动作类型初始有效率先验（无历史数据时）
 DEFAULT_EFFICACY = {
@@ -58,19 +65,21 @@ class ValueEstimator:
             return 1.0
         return 0.6
 
-    def p_resolve(self, candidate: dict, hypothesis, attempts: int = 0) -> float:
+    def _coverage_obs(self, candidate: dict, hypothesis) -> tuple[float, float]:
+        """证据缺口覆盖率与观测可用性（与 efficacy/novelty 解耦，供保底复用）。"""
         missing = set(hypothesis.missing_evidence)
         provides = set(candidate.get("provides", []))
-        if missing:
-            coverage = len(missing & provides) / len(missing)
-        else:
-            coverage = 0.5
-        if coverage == 0:
-            return 0.0
-        eff = self.efficacy(candidate["action_type"])
+        coverage = len(missing & provides) / len(missing) if missing else 0.5
         obs = self.observability(candidate["observe_target"])
         if candidate["action_type"] not in READONLY_ACTIONS:
             obs *= self.fault_observability(candidate["fault_target"])
+        return coverage, obs
+
+    def p_resolve(self, candidate: dict, hypothesis, attempts: int = 0) -> float:
+        coverage, obs = self._coverage_obs(candidate, hypothesis)
+        if coverage == 0:
+            return 0.0
+        eff = self.efficacy(candidate["action_type"])
         novelty = 0.5 ** attempts
         return round(coverage * eff * obs * novelty, 4)
 
@@ -79,13 +88,32 @@ class ValueEstimator:
         """返回 (V, 解释)。一个动作可能同时服务多个假设（同故障对象/观测对象）。"""
         attempts_by_key = attempts_by_key or {}
         total, explain = 0.0, []
+        action = candidate["action_type"]
+        ft = candidate.get("fault_target")
         for hid, h in hypotheses_by_id.items():
             if h.status not in ("RISK_UNCONFIRMED", "INCONCLUSIVE"):
                 continue
             if not _compatible(candidate, h, self.graph):
                 continue
-            key = (hid, candidate["action_type"], candidate["fault_target"])
-            p = self.p_resolve(candidate, h, attempts_by_key.get(key, 0))
+            key = (hid, action, ft)
+            attempts = attempts_by_key.get(key, 0)
+            p = self.p_resolve(candidate, h, attempts)
+            # 未测专用故障场景探索保底：FAULT_ON_DOWNSTREAM 契约的缺陷
+            # 只在特定下游故障窗暴露（如 checkout 吞 payment 异常）。当该
+            # (假设,故障对象) 从未直接测过，全局 efficacy 衰减（反映其它
+            # 故障场景的历史）与兄弟假设被共享实验 resolve 不应把这个未测
+            # 场景的判别价值压到成本以下——用动作先验 efficacy 保底，使每个
+            # 未测故障场景至少获得一次进入正效用安全集的机会。测过后
+            # attempts>0 保底失效，零样本饥饿仍由 filter_starved 兜底。
+            if attempts == 0 and action in _FAULT_SCENARIO_ACTIONS \
+                    and h.contract_id in FAULT_ON_DOWNSTREAM \
+                    and ft in self.graph.downstream(h.target):
+                coverage, obs = self._coverage_obs(candidate, h)
+                if coverage > 0:
+                    prior = DEFAULT_EFFICACY.get(action, 0.6)
+                    p_floor = round(coverage * prior * obs, 4)
+                    if p_floor > p:
+                        p = p_floor
             if p > 0:
                 total += h.weight * p
                 explain.append({"hypothesis": hid, "w": h.weight, "p_resolve": p})

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-preserve-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":14568}],"selector":{"app":"ts-preserve-service"}}}
+  creationTimestamp: "2026-11-26T17:32:49Z"
+  name: ts-preserve-service
+  namespace: train-ticket
+  resourceVersion: "34966833"
+  uid: 791286b9-3a94-4c57-b2ed-cf0a4e30a5b1
+spec:
+  clusterIP: 10.110.164.57
+  clusterIPs:
+  - 10.110.164.57
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 14568
+    protocol: TCP
+    targetPort: 14568
+  selector:
+    app: ts-preserve-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

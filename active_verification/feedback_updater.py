@@ -15,11 +15,20 @@ class FeedbackUpdater:
     def __init__(self, graph):
         self.graph = graph
         self.history: dict[str, dict] = {}
+        # efficacy 按实验校准（非按假设计判）：一个共享实验可能同时
+        # 判定 N 个兼容假设，若逐假设累加 attempts 会把单次实验膨胀成
+        # N 次尝试、resolved=0 时 efficacy 过早崩溃，误导选择/终裁。
+        self._attempt_exp: dict[str, set] = {}
+        self._resolved_exp: dict[str, set] = {}
 
     def update(self, hypothesis, experiment: dict, observation, verdict: dict):
         action = experiment["action_type"]
         h = self.history.setdefault(action, {"resolved": 0, "attempts": 0})
-        h["attempts"] += 1
+        xid = experiment.get("experiment_id")
+        attempted = self._attempt_exp.setdefault(action, set())
+        if xid not in attempted:
+            attempted.add(xid)
+            h["attempts"] += 1
 
         effective = observation.effect_verified
         sufficient = verdict.get("sufficient", False)
@@ -38,7 +47,10 @@ class FeedbackUpdater:
             resolved = True
 
         if resolved:
-            h["resolved"] += 1
+            resolved_set = self._resolved_exp.setdefault(action, set())
+            if xid not in resolved_set:
+                resolved_set.add(xid)
+                h["resolved"] += 1
             # 已补充的证据从缺口中移除
             provided = set(experiment.get("provides", []))
             hypothesis.missing_evidence = [

@@ -27,6 +27,8 @@ from active_verification import action_generator, stopping_policy
 from active_verification.experiment_selector import ExperimentSelector
 from active_verification.feedback_updater import FeedbackUpdater
 from active_verification.value_estimator import _compatible
+from experiment_runtime import oracle_runner
+from experiment_runtime import locust_adapter
 from agents.tools import AgentTools
 from agents.hypothesis_agent import HypothesisAgent
 from agents.experiment_planner import ExperimentPlanner
@@ -106,9 +108,56 @@ def create_context(cfg: Config, profile_path: str | None = None,
 
 
 # ---------- 步骤 1-3：采集与建图 ----------
+def _runtime_warmup(ctx: AssessmentContext) -> dict:
+    """运行时证据采集前的自适应负载预热（判定-测量一致性）。
+
+    空闲系统的 Jaeger 无跨服务 Trace：依赖证据为空使
+    downstream_dependency 标签不点亮、跨服务故障候选退化为自故障/
+    自观测。预热只补测量条件，不改 SLO/GT。
+
+    门控语义（修复 H）：旧版“只要有任何依赖边就跳过预热”过于宽松——
+    带常驻负载发生器的系统（boutique/otel）浏览流边常在但结账/支付流
+    边因采样稀疏缺失，致部分 P0 服务不在运行拓扑、ARCH-006 误降为
+    RISK_UNCONFIRMED。改为按 serving 服务覆盖完整性判定：近窗依赖图
+    未覆盖全部期望 serving 服务时，用预定义业务工作负载预热补全业务链。
+    """
+    cfg, profile = ctx.cfg, ctx.profile
+    meta = {"performed": False}
+    wl = cfg.workload or {}
+    if not wl.get("frontend_url") or not jaeger_collector.available(cfg):
+        return meta
+    sm = profile.get("service_mapping") or {}
+    infra = set(profile.get("infra_services") or [])
+    stateful = set(profile.get("stateful_services") or []) | infra
+    otel_names = [m["otel_name"] for m in sm.values() if m.get("otel_name")]
+    # 期望覆盖的 serving 服务（非 infra/stateful）otel_name
+    expected = {m["otel_name"] for svc, m in sm.items()
+                if m.get("otel_name") and svc not in infra | stateful}
+    now = time.time()
+    covered = set()
+    for name in otel_names:
+        traces = jaeger_collector.fetch_traces(cfg, name, now - 300, now, limit=50)
+        for a, b in jaeger_collector.aggregate(traces)["dependencies"]:
+            covered.add(a)
+            covered.add(b)
+    missing = expected - covered
+    if not missing:
+        meta["coverage"] = "complete"
+        return meta
+    warmup_s = int(wl.get("warmup_s", 90))
+    proc = locust_adapter.start_background(
+        cfg, ctx.run_dir, users=int(wl.get("users", 20)),
+        duration_s=warmup_s, spawn_rate=int(wl.get("spawn_rate", 5)))
+    stats = locust_adapter.finish_background(proc, timeout=warmup_s + 120)
+    meta.update({"performed": True, "duration_s": warmup_s, "workload": stats,
+                 "missing_services_before": sorted(missing)})
+    return meta
+
+
 def step_collect(ctx: AssessmentContext) -> dict:
     cfg, profile = ctx.cfg, ctx.profile
     meta = {"started_at": time.time()}
+    meta["runtime_warmup"] = _runtime_warmup(ctx)
     semgrep_ev = semgrep_adapter.collect(cfg, profile)
     ts_facts = tree_sitter_adapter.collect(cfg, profile)
     manifest = manifest_collector.collect(cfg, profile)
@@ -183,14 +232,29 @@ def step_deterministic(ctx: AssessmentContext) -> dict:
             system_id=ctx.cfg.system_id)
         ctx.findings.append(f)
         ctx.graph.add_finding(f)
-    # Conftest 结构化策略证据（metadata.contract/target）-> 确定性合规发现
+    # 假设覆盖先登记：自研检查判 RISK_UNCONFIRMED/INCONCLUSIVE 的对已有证据强度分级，
+    # conftest（仅 DESIRED 视图，较弱证据）不得将其升级为定罪。
+    for h in hypotheses:
+        ctx.coverage.setdefault((h.contract_id, h.target), CS.RISK_UNCONFIRMED.value)
+        ctx.graph.add_hypothesis(h)
+    # Conftest 结构化策略证据（metadata.contract/target）-> 确定性合规发现。
+    # conftest 只读 DESIRED 视图（Git manifest 含构建期占位符），按证据宪法
+    # 不得推翻自研检查基于 OBSERVED 权威事实的判定；infra 豁免与 risk_generator 对齐。
     n_conftest = 0
+    n_superseded = 0
     for ev in ctx.graph.evidence(kind="conftest_policy"):
         meta = ev.get("attrs", {}).get("metadata") or {}
         cid, target = meta.get("contract"), meta.get("target")
         c = ctx.contracts_by_id.get(cid)
-        if not c or not target or \
-                ctx.coverage.get((cid, target)) == CS.VIOLATED.value:
+        if not c or not target:
+            continue
+        if ctx.coverage.get((cid, target)) in (
+                CS.VIOLATED.value, CS.COMPLIANT.value, CS.NOT_APPLICABLE.value,
+                CS.RISK_UNCONFIRMED.value, CS.INCONCLUSIVE.value):
+            n_superseded += 1
+            continue
+        if ctx.graph.service_props(target).get("infra"):
+            n_superseded += 1
             continue
         ctx.coverage[(cid, target)] = CS.VIOLATED.value
         # conftest 将 deny 对象的 msg 键提升为 failure.msg，metadata 仅余 contract/target
@@ -205,11 +269,9 @@ def step_deterministic(ctx: AssessmentContext) -> dict:
         ctx.findings.append(f)
         ctx.graph.add_finding(f)
         n_conftest += 1
-    for h in hypotheses:
-        ctx.coverage.setdefault((h.contract_id, h.target), CS.RISK_UNCONFIRMED.value)
-        ctx.graph.add_hypothesis(h)
     ctx.hypotheses = hypotheses
-    return {"direct": len(direct), "conftest": n_conftest, "hypotheses": len(hypotheses),
+    return {"direct": len(direct), "conftest": n_conftest,
+            "conftest_superseded": n_superseded, "hypotheses": len(hypotheses),
             "graph_analysis": ctx.graph_analysis}
 
 
@@ -243,6 +305,51 @@ def _dedup_candidates(candidates: list[dict]) -> list[dict]:
     return out
 
 
+QUIET_WINDOW_S = 600      # 零流量门禁回看窗口
+QUIET_MIN_SAMPLES = 10    # 窗口内请求/span 总数低于此值视为零流量
+
+
+def _service_recent_samples(cfg, svc: str) -> int | None:
+    """近窗请求样本总数（Prometheus 优先，Jaeger 兑底）；查询失败返回 None。"""
+    try:
+        if prometheus_collector.available(cfg):
+            red = prometheus_collector.service_red(cfg, svc, window=f"{QUIET_WINDOW_S}s")
+            if red.get("available"):
+                return int(red.get("request_count", 0))
+    except Exception:
+        pass
+    try:
+        now = time.time()
+        m = jaeger_collector.window_stats(cfg, svc, now - QUIET_WINDOW_S, now)
+        return int(m.get("span_count", 0))
+    except Exception:
+        return None
+
+
+def _traffic_gate(ctx: AssessmentContext, candidates: list[dict]) -> list[dict]:
+    """零流量门禁：故障/观测对象近窗吞吐近零的注入实验必然样本饥饿
+    （live-agent-10：adservice spans=0 吃掉 2 个实验），直接剔除；
+    只读深挖豁免（零配额补证据），查询失败（未知）不剔除。"""
+    cache: dict[str, int | None] = {}
+    out = []
+    for c in candidates:
+        if c["action_type"] in READONLY_ACTIONS:
+            out.append(c)
+            continue
+        quiet = False
+        for svc in {c.get("fault_target"), c.get("observe_target")}:
+            if not svc:
+                continue
+            if svc not in cache:
+                cache[svc] = _service_recent_samples(ctx.cfg, svc)
+            n = cache[svc]
+            if n is not None and n < QUIET_MIN_SAMPLES:
+                quiet = True
+        if not quiet:
+            out.append(c)
+    return out
+
+
 def step_select(ctx: AssessmentContext) -> dict | None:
     unresolved = [h for h in ctx.hypotheses
                   if h.status in (CS.RISK_UNCONFIRMED.value, CS.INCONCLUSIVE.value)]
@@ -268,6 +375,10 @@ def step_select(ctx: AssessmentContext) -> dict | None:
         ctx.pending_proposals = []
     candidates = _dedup_candidates(candidates)
     candidates = ctx.safety.filter_candidates(candidates, ctx.graph)
+    # 样本饥饿重试上限 + 零流量门禁：把配额留给能产出有效判定的实验
+    if hasattr(ctx.selector, "filter_starved"):
+        candidates = ctx.selector.filter_starved(candidates)
+    candidates = _traffic_gate(ctx, candidates)
     if not candidates:
         ctx.stop_reason = "no_safe_candidates"
         return None
@@ -301,6 +412,36 @@ def step_select(ctx: AssessmentContext) -> dict | None:
 
 
 # ---------- 步骤 7-9：执行 + Oracle + 反馈 ----------
+def _supplement_measurements(ctx, c2, x, obs):
+    """共享重判前按次要假设契约补测其判据所需测量。
+
+    判定跟着测量走：主契约的测量集不一定覆盖次要契约的判据
+    （如主假设 RES-001 不测 localization，共享解析 OBS-004 时缺测
+    会永远 INCONCLUSIVE）。补测失败 = 未测量，Oracle 按既有语义降级。
+    """
+    during = obs["during"].metrics if obs.get("during") else None
+    if during is None:
+        return
+    ot2 = c2.oracle.get("type")
+    f0, f1 = obs["during"].window
+    base = obs["baseline"].metrics if obs.get("baseline") else None
+    try:
+        if ot2 == "fault_localization" and "localization_accuracy" not in during:
+            during.update(oracle_runner.measure_localization(
+                ctx.cfg, x.fault_target, f0, f1))
+        elif ot2 == "trace_continuity" and "broken_trace_ratio" not in during:
+            during.update(oracle_runner.measure_trace_continuity(ctx.cfg, f0, f1))
+        elif ot2 in ("business_invariant", "error_signal_presence") \
+                and "invariant_violations" not in during:
+            # 不变量作差需要基线；吞异常佐证门禁也依赖 inv_delta
+            during.update(oracle_runner.measure_invariants(ctx.cfg, f0, f1))
+            if base is not None and "invariant_violations" not in base:
+                b0, b1 = obs["baseline"].window
+                base.update(oracle_runner.measure_invariants(ctx.cfg, b0, b1))
+    except Exception:
+        pass
+
+
 def step_execute(ctx: AssessmentContext, candidate: dict):
     h_by_id = {h.hypothesis_id: h for h in ctx.hypotheses}
     h = h_by_id[candidate["hypothesis_id"]]
@@ -312,21 +453,64 @@ def step_execute(ctx: AssessmentContext, candidate: dict):
     tokens_before = ctx.llm.tokens_used
     obs, verdict = controller.execute_controlled(
         ctx.cfg, ctx.graph, x, c, ctx.slo, ctx.safety, ctx.run_dir, llm=ctx.llm)
+    if ctx.selector is not None and hasattr(ctx.selector, "record_outcome"):
+        ctx.selector.record_outcome(candidate, verdict)
 
     # 共享实验：同一故障可判定多个兼容假设
     xdict = x.to_dict() | {"provides": candidate.get("provides", [])}
     for h2 in ctx.hypotheses:
         if h2.status not in (CS.RISK_UNCONFIRMED.value, CS.INCONCLUSIVE.value):
             continue
-        if h2.hypothesis_id != h.hypothesis_id and not _compatible(candidate, h2, ctx.graph):
-            continue
-        ctx.feedback.update(h2, xdict, obs["during"], verdict)
+        c2 = ctx.contracts_by_id.get(h2.contract_id)
+        if h2.hypothesis_id != h.hypothesis_id:
+            if not _compatible(candidate, h2, ctx.graph):
+                continue
+            # 动作-契约门禁：拓扑兼容不代表故障模式能证伪该契约
+            # （网络故障不能确认优雅终止/伸缩增益），注入动作必须在假设
+            # 契约的 verification.actions 内才参与共享判定；只读深挖是
+            # 补证据而非故障证伪，不受此门禁（Oracle 充分性闸门另兼底）
+            if c2 and c2.actions and \
+                    candidate["action_type"] not in READONLY_ACTIONS and \
+                    candidate["action_type"] not in c2.actions:
+                continue
+        # 共享实验 oracle 适配：主假设的判定不能直接套给次要假设——
+        # 即使 oracle 类型相同，判据指标集也可能不同（如 RES-001 测
+        # error_rate/p99，RES-003 只测 request_amplification），一律用
+        # h2 自身契约的 oracle 对同一观测重判，缺测按既有语义降级
+        h2_verdict = verdict
+        if h2.hypothesis_id != h.hypothesis_id and c2:
+            _supplement_measurements(ctx, c2, x, obs)
+            h2_verdict = oracle_runner.run_oracle(
+                ctx.cfg, c2, x.to_dict() | {"observe_target": h2.target,
+                                           "fault_target": x.fault_target},
+                obs, ctx.slo, ctx.graph)
+        ctx.feedback.update(h2, xdict, obs["during"], h2_verdict)
+        # 场景覆盖：COMPLIANT 只排除"该故障场景"下的风险。次要假设
+        # 一律降权保持开放；FAULT_ON_DOWNSTREAM 契约的主假设若尚有
+        # 未测的下游故障场景同样不关闭（缺陷可能藏在另一故障窗，
+        # 如 checkout 吞 payment 异常只在 payment 窗暴露）；降权经
+        # EGV 自然衰减，不会无限重试
+        if h2_verdict.get("state") == CS.COMPLIANT.value:
+            demote = h2.hypothesis_id != h.hypothesis_id
+            if not demote and c2 and \
+                    c2.id in action_generator.FAULT_ON_DOWNSTREAM:
+                protected = set(ctx.cfg.safety.get("protected_services", []))
+                downs = {d for d in ctx.graph.downstream(h2.target)
+                         if d not in protected
+                         and not ctx.graph.service_props(d).get("infra")}
+                tested = {x.fault_target} | {
+                    e.get("fault_target") for e in ctx.graph.experiments()
+                    if e.get("experiment_id") in h2.experiment_ids}
+                demote = bool(downs - tested)
+            if demote:
+                h2.status = CS.RISK_UNCONFIRMED.value
+                h2.weight = round(h2.weight * 0.5, 4)
         ctx.coverage[(h2.contract_id, h2.target)] = h2.status
         # 共享实验关联回写：使 finalize 能按实验 id 反查到观测（避免误降级）
         if x.experiment_id not in h2.experiment_ids:
             h2.experiment_ids.append(x.experiment_id)
         ctx.graph.update_hypothesis(h2)
-        analysis = ctx.analyst.analyze(x, obs, verdict, h2)
+        analysis = ctx.analyst.analyze(x, obs, h2_verdict, h2)
         ctx.analyses.append(analysis)
         # followup 闭环：结构化跟进提议进入下一轮候选池（经门禁规整）
         fu = analysis.get("followup")
@@ -384,7 +568,10 @@ def run_loop(ctx: AssessmentContext) -> dict:
     step_collect(ctx)
     step_deterministic(ctx)
     step_hypothesis_agent(ctx)
-    while ctx.budget.available() and ctx.iterations <= ctx.budget.max_experiments + 2:
+    # 迭代安全上限只防死循环：注入配额由 budget.available() 把关，
+    # 只读深挖不占注入配额，不得因只读探针吃掉迭代上限而提前停轮
+    while ctx.budget.available() and \
+            ctx.iterations <= 3 * ctx.budget.max_experiments + 6:
         best = step_select(ctx)
         if best is None:
             break

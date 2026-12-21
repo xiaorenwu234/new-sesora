@@ -3,7 +3,8 @@
 证据强度约定与 architecture 一致：
 - git 跟踪文件扫描是权威事实（CI 缺失 / 敏感文件入库可直接定罪）；
 - 提交规范 / 热点集中 / 维护活跃度属倾向性迹象 -> signal 模式判 RISK_UNCONFIRMED；
-- 仓库不可用 /  shallow 克隆 / 窗口无提交 -> INCONCLUSIVE，绝不判 VIOLATED。
+- shallow 克隆 / 无 release tag 是 git 元数据直接观测到的硬事实，可定罪；
+- 仓库不可用 / 窗口无提交 -> INCONCLUSIVE，缺测绝不判 VIOLATED。
 """
 from __future__ import annotations
 
@@ -25,14 +26,18 @@ def repo_baseline(graph, contract, service):
     if not ev:
         return result()
     attrs = ev["attrs"]
-    issues = []
+    issues, signals = [], []
+    # shallow/无 remote 是 git 元数据直接观测到的硬事实（有坏证据
+    # 可定罪）；dirty 可能是评估环境产物，保留倾向性信号语义
     if attrs.get("shallow"):
         issues.append("shallow clone: commit history truncated")
     if not attrs.get("remotes"):
         issues.append("no git remote configured")
     if attrs.get("dirty"):
-        issues.append("working tree has uncommitted changes")
-    return result([ev], issues, signal=True)
+        signals.append("working tree has uncommitted changes")
+    if issues:
+        return result([ev], issues + signals)
+    return result([ev], signals, signal=True)
 
 
 def commit_message_hygiene(graph, contract, service):
@@ -57,15 +62,19 @@ def branch_release_management(graph, contract, service):
     if not meta or not rel:
         return result()
     attrs, params = rel["attrs"], contract.check_params
-    issues = []
+    issues, signals = [], []
+    # 无 release tag 是仓库事实（部署版本无法映射回具名发布），硬定罪；
+    # 距上次 tag 的提交数只是维护活跃度倾向，保留信号语义
     if not attrs.get("tag_count"):
         issues.append("no release tags in repository")
     elif not attrs.get("semver_tag_count"):
         issues.append("no semver-formatted release tags")
     since_tag = attrs.get("commits_since_last_tag")
     if since_tag is not None and since_tag > params.get("max_commits_since_tag", 100):
-        issues.append(f"{since_tag} commits since last release tag")
-    return result([meta, rel], issues, signal=True)
+        signals.append(f"{since_tag} commits since last release tag")
+    if issues:
+        return result([meta, rel], issues + signals)
+    return result([meta, rel], signals, signal=True)
 
 
 def ci_pipeline_present(graph, contract, service):

@@ -73,7 +73,13 @@ def finish_background(proc: subprocess.Popen, timeout: float = 300) -> dict:
         proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
         proc.terminate()
-        proc.wait(timeout=30)
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            # 高负载下 locust 优雅退出可能超 30s（连接排空慢），
+            # 升级为 kill 兜底；负载收尾失败不应崩溃整轮评估。
+            proc.kill()
+            proc.wait(timeout=30)
     return _parse_csv(proc.csv_prefix + "_stats.csv")  # type: ignore[attr-defined]
 
 

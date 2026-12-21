@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-order-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":12031}],"selector":{"app":"ts-order-service"}}}
+  creationTimestamp: "2026-11-26T17:32:49Z"
+  name: ts-order-service
+  namespace: train-ticket
+  resourceVersion: "34966818"
+  uid: a82d0d37-15d9-4fe1-968e-d3dfda4bee72
+spec:
+  clusterIP: 10.96.176.99
+  clusterIPs:
+  - 10.96.176.99
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 12031
+    protocol: TCP
+    targetPort: 12031
+  selector:
+    app: ts-order-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

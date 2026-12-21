@@ -38,9 +38,10 @@ verification:
   workload: predefined_business_scenario
 oracle:
   type: business_invariant
+  # 定罪判据只用业务不变量（重复扣款/订单）：error_rate 升高是下游
+  # 故障的正常错误传播，对"重试一致性"无诊断力（代理指标语义错位）
   metrics:
     invariant_violations: {slo_key: "global.invariant_violations_max"}
-    error_rate: {slo_key: "services.{target}.error_rate_max"}
 states: [COMPLIANT, VIOLATED, RISK_UNCONFIRMED, INCONCLUSIVE, NOT_APPLICABLE]
 ---
 id: CONS-003

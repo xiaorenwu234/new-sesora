@@ -51,6 +51,19 @@ spec:
     opentelemetry.io/name: frontend-proxy
   ports:
   - {name: http, port: 8080, targetPort: 8080, nodePort: 31218}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana-cnaa
+  namespace: otel-demo-full
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/instance: otel-demo-full
+    app.kubernetes.io/name: grafana
+  ports:
+  - {name: http, port: 3000, targetPort: grafana, nodePort: 31300}
 EOF
 
 # 2. 导出 live manifest（DESIRED_CONFIG 快照，供 manifest_collector 解析）
@@ -63,5 +76,5 @@ for s in $(kubectl get svc -n "$NS" -o name); do
   kubectl get "$s" -n "$NS" -o yaml > "$MDIR/service-$n.yaml"
 done
 
-echo "exposed: jaeger=31687 prometheus=31091 frontend-proxy=31218 (node 192.168.5.51)"
+echo "exposed: jaeger=31687 prometheus=31091 frontend-proxy=31218 grafana=31300 (node 192.168.5.51)"
 echo "manifests exported: $MDIR ($(ls "$MDIR" | wc -l) files)"

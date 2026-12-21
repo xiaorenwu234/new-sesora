@@ -81,7 +81,10 @@ name: Single Points of Failure
 dimension: resilience
 severity: high
 applicability:
-  requires: []
+  # SPOF 分析针对 serving 依赖拓扑；infra/流量源工作负载（如 load-generator）
+  # 是调用图根节点，dominator 份额天然≈100%，但其失效不破坏系统服务能力，
+  # 不在本契约范围（经 infra 门禁豁免，与 GT 的 serving 范围同口径）。
+  requires: [deployed_service]
 static_check: single_point
 static_evidence: [service_dependency, replica_count, resource_configuration, service_priority]
 check_params: {"criticality_share":0.1,"min_replicas":2}

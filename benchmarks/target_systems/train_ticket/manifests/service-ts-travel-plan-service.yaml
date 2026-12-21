@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-travel-plan-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":14322}],"selector":{"app":"ts-travel-plan-service"}}}
+  creationTimestamp: "2026-11-26T17:32:50Z"
+  name: ts-travel-plan-service
+  namespace: train-ticket
+  resourceVersion: "34966884"
+  uid: a58eb19a-0192-4792-957e-314133bfaa2a
+spec:
+  clusterIP: 10.111.38.52
+  clusterIPs:
+  - 10.111.38.52
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 14322
+    protocol: TCP
+    targetPort: 14322
+  selector:
+    app: ts-travel-plan-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

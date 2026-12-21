@@ -2,11 +2,9 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    deployment.kubernetes.io/revision: "1"
+    deployment.kubernetes.io/revision: '5'
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
-  creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 2
   labels:
     app.kubernetes.io/component: checkout
     app.kubernetes.io/managed-by: Helm
@@ -17,8 +15,6 @@ metadata:
     opentelemetry.io/name: checkout
   name: checkout
   namespace: otel-demo-full
-  resourceVersion: "34651524"
-  uid: ead04af6-3570-47e3-8577-c4f1110f0107
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -31,6 +27,7 @@ spec:
   template:
     metadata:
       annotations:
+        kubectl.kubernetes.io/restartedAt: '2026-12-18T14:55:06+08:00'
         resource.opentelemetry.io/service.namespace: opentelemetry-demo
       labels:
         app.kubernetes.io/component: checkout
@@ -50,7 +47,7 @@ spec:
         - name: OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE
           value: cumulative
         - name: CHECKOUT_PORT
-          value: "8080"
+          value: '8080'
         - name: CART_ADDR
           value: cart:8080
         - name: CURRENCY_ADDR
@@ -70,7 +67,7 @@ spec:
         - name: FLAGD_HOST
           value: flagd
         - name: FLAGD_PORT
-          value: "8013"
+          value: '8013'
         - name: OTEL_EXPORTER_OTLP_ENDPOINT
           value: http://$(OTEL_COLLECTOR_NAME):4318
         - name: OTEL_EXPORTER_OTLP_PROTOCOL
@@ -88,7 +85,7 @@ spec:
           protocol: TCP
         resources:
           limits:
-            memory: 20Mi
+            memory: 256Mi
         securityContext:
           readOnlyRootFilesystem: true
         terminationMessagePath: /dev/termination-log
@@ -117,23 +114,3 @@ spec:
       volumes:
       - emptyDir: {}
         name: tmp
-status:
-  availableReplicas: 1
-  conditions:
-  - lastTransitionTime: "2026-11-25T09:20:56Z"
-    lastUpdateTime: "2026-11-25T09:20:56Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
-  - lastTransitionTime: "2026-11-25T09:18:35Z"
-    lastUpdateTime: "2026-11-25T09:20:56Z"
-    message: ReplicaSet "checkout-68c85cd94d" has successfully progressed.
-    reason: NewReplicaSetAvailable
-    status: "True"
-    type: Progressing
-  observedGeneration: 2
-  readyReplicas: 1
-  replicas: 1
-  terminatingReplicas: 0
-  updatedReplicas: 1

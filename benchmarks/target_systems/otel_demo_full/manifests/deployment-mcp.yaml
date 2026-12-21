@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 3
+  generation: 5
   labels:
     app.kubernetes.io/component: mcp
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: mcp
   name: mcp
   namespace: otel-demo-full
-  resourceVersion: "34651766"
+  resourceVersion: "40695210"
   uid: 8e6b97b8-925e-48cf-a139-5cdab12d0a5b
 spec:
   progressDeadlineSeconds: 600
@@ -85,19 +85,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T11:57:56Z"
-    lastUpdateTime: "2026-11-25T11:57:56Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:32Z"
     lastUpdateTime: "2026-11-25T11:57:56Z"
     message: ReplicaSet "mcp-57968dcb49" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 3
+  - lastTransitionTime: "2026-12-17T20:49:10Z"
+    lastUpdateTime: "2026-12-17T20:49:10Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 5
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

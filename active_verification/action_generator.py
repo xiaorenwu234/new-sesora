@@ -118,7 +118,11 @@ ACTION_RISK = {
 
 # 假设目标为上游时，故障应施加到其下游依赖的契约
 FAULT_ON_DOWNSTREAM = {"RES-001", "RES-002", "RES-003", "RES-005",
-                       "CONS-001", "CONS-002", "CONS-003", "OBS-004"}
+                       "CONS-001", "CONS-002", "CONS-003", "OBS-004",
+                       # OBS-002 查"依赖故障时本服务错误可见性"，证伪空间是
+                       # 下游依赖故障而非自故障（吞异常缺陷只在特定依赖
+                       # 故障窗暴露，如 checkout 吞 payment 异常）
+                       "OBS-002"}
 
 
 def generate(hypotheses: list, graph, contracts_by_id: dict, cfg) -> list[dict]:
@@ -273,6 +277,12 @@ def normalize_proposal(prop: dict, hyps_by_id: dict, contracts_by_id: dict,
     allowed = set(cfg.safety.get("allowed_actions", []))
     if action not in allowed or h.contract_id not in contracts_by_id:
         return None
+    # 动作-契约门禁：注入动作必须在假设契约的 verification.actions 内，
+    # 防止用与契约无关的故障模式去"确认"契约（如网络故障确认优雅终止）；
+    # 只读深挖是补证据而非故障证伪，不受此门禁
+    c = contracts_by_id[h.contract_id]
+    if action not in READONLY_ACTIONS and c.actions and action not in c.actions:
+        return None
     if action in EXPLORATION_ACTIONS and \
             not _oracle_compatible(contracts_by_id[h.contract_id]):
         return None
@@ -293,6 +303,21 @@ def normalize_proposal(prop: dict, hyps_by_id: dict, contracts_by_id: dict,
             return None
         if ft in set(cfg.safety.get("protected_services", [])):
             return None
+    # 观测放置门禁：证伪空间为"下游依赖故障"的契约，网络类故障的
+    # SLO 影响显现在上游调用者；自观测或观测无关服务会错过错误窗。
+    # 用调用图证据把观测对象重定向到故障对象的上游调用者（优先
+    # 假设目标服务，否则取调用量最大的上游）；无上游的入口服务保持原观测。
+    if h.contract_id in FAULT_ON_DOWNSTREAM and action in (
+            AT.NETWORK_DELAY.value, AT.NETWORK_LOSS.value,
+            AT.DEPENDENCY_UNAVAILABLE.value):
+        ups = graph.upstream(ft)
+        if ups and ot not in ups:
+            if h.target in ups:
+                ot = h.target
+            else:
+                counts = {(a, b): p.get("call_count", 0)
+                          for a, b, p in graph.deps()}
+                ot = max(ups, key=lambda u: counts.get((u, ft), 0))
     params = _clamp_params(prop.get("params"), _params(action, h, graph, cfg))
     provides = sorted(ACTION_PROVIDES[action])
     return {

@@ -77,6 +77,9 @@ class QueueLLM:
         self.tokens_used += self.tok
         return self.steps.pop(0) if self.steps else {"done": True}
 
+    def map_structured(self, system, prompts, schema):
+        return [self.complete_structured(system, p, schema) for p in prompts]
+
 
 class StubTools:
     def __init__(self, responses=None):

@@ -1,4 +1,5 @@
-# OpenTelemetry Demo 完整版（otel-demo-full）评估配置 overlay。
+# OpenTelemetry Demo 完整版（otel-demo-full）评估配置 overlay（live-agent 规格，
+# 对齐 boutique_live_agent.yaml：budget 16 / wall 8h / tokens 2M / agent 启用）。
 # 用法：python cli.py assess --config benchmarks/target_systems/otel_demo_full/config.yaml \
 #         --profile benchmarks/systems/otel_demo_full.yaml
 # 入口暴露：先运行同目录 expose.sh（NodePort + live manifest 导出，幂等）。
@@ -33,6 +34,7 @@ llm:
   model: qwen3.8-27b
   temperature: 0.1
   enable_thinking: true
+  max_concurrency: 4   # 逐假设 review/提议等独立调用的保序并发度
 
 workload:
   frontend_url: http://192.168.5.51:31218   # frontend-proxy-cnaa NodePort（Envoy 路由 /api/*）
@@ -47,11 +49,17 @@ exploration:
   result_truncate_chars: 2000
 
 budget:
-  max_experiments: 8
-  max_wall_time_s: 3600
-  max_tokens: 200000
+  max_experiments: 16
+  max_wall_time_s: 28800
+  max_tokens: 2000000
   lambda_cost: 0.15
   mu_risk: 0.30
+
+agent:
+  enabled: true
+  safe_set_k: 3
+  max_new_hypotheses: 5
+  max_proposals_per_round: 4
 
 safety:
   allowed_namespaces: [otel-demo-full]
@@ -77,5 +85,16 @@ safety:
   require_baseline: true
   require_recovery_check: true
 
-slo_file: benchmarks/slo/astronomy_slo.yaml
+slo_file: benchmarks/slo/astronomy_slo.yaml   # 服务名与 otel-demo-full deployment 对齐
 output_dir: runs
+
+architecture:
+  service_priorities: {}
+  audit_log: null
+  docker_inspect: null
+
+scm:
+  history_days: 365
+  max_commits: 2000
+  recent_commits: 200
+  large_file_mb: 5

@@ -1,0 +1,127 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "10"
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"name":"ts-admin-route-service","namespace":"train-ticket"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"ts-admin-route-service"}},"template":{"metadata":{"labels":{"app":"ts-admin-route-service"}},"spec":{"containers":[{"env":[{"name":"NODE_IP","valueFrom":{"fieldRef":{"fieldPath":"status.hostIP"}}}],"envFrom":[{"configMapRef":{"name":"nacos"}}],"image":"docker.m.daocloud.io/codewisdom/ts-admin-route-service:1.0.0","imagePullPolicy":"IfNotPresent","name":"ts-admin-route-service","ports":[{"containerPort":16113}],"readinessProbe":{"initialDelaySeconds":60,"periodSeconds":10,"tcpSocket":{"port":16113},"timeoutSeconds":5},"resources":{"limits":{"cpu":"500m","memory":"2000Mi"},"requests":{"cpu":"100m","memory":"300Mi"}}}]}}}}
+  creationTimestamp: "2026-11-26T17:52:47Z"
+  generation: 16
+  name: ts-admin-route-service
+  namespace: train-ticket
+  resourceVersion: "40685187"
+  uid: 09023fd1-4d87-466a-b560-d12a64bba298
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: ts-admin-route-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: ts-admin-route-service
+    spec:
+      containers:
+      - env:
+        - name: JAVA_TOOL_OPTIONS
+          value: -javaagent:/otel-agent/javaagent.jar
+        - name: OTEL_SERVICE_NAME
+          value: ts-admin-route-service
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://otel-collector.otel-demo-full.svc.cluster.local:4317
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: grpc
+        - name: OTEL_TRACES_EXPORTER
+          value: otlp
+        - name: OTEL_METRICS_EXPORTER
+          value: otlp
+        - name: OTEL_LOGS_EXPORTER
+          value: none
+        - name: OTEL_METRIC_EXPORT_INTERVAL
+          value: "15000"
+        - name: OTEL_RESOURCE_ATTRIBUTES
+          value: k8s.namespace.name=train-ticket,k8s.deployment.name=ts-admin-route-service
+        - name: NODE_IP
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: status.hostIP
+        envFrom:
+        - configMapRef:
+            name: nacos
+        image: docker.m.daocloud.io/codewisdom/ts-admin-route-service:1.0.0
+        imagePullPolicy: IfNotPresent
+        name: ts-admin-route-service
+        ports:
+        - containerPort: 16113
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 60
+          periodSeconds: 10
+          successThreshold: 1
+          tcpSocket:
+            port: 16113
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 1Gi
+          requests:
+            cpu: 50m
+            memory: 300Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /otel-agent
+          name: otel-agent
+      dnsPolicy: ClusterFirst
+      initContainers:
+      - command:
+        - sh
+        - -c
+        - i=0; until wget -q -O /otel-agent/javaagent.jar http://192.168.1.248:8899/javaagent.jar;
+          do i=$((i+1)); [ $i -ge 5 ] && exit 1; sleep 3; done; test -s /otel-agent/javaagent.jar
+        image: docker.m.daocloud.io/library/redis:alpine
+        imagePullPolicy: IfNotPresent
+        name: otel-agent-init
+        resources: {}
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /otel-agent
+          name: otel-agent
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - emptyDir: {}
+        name: otel-agent
+status:
+  availableReplicas: 1
+  conditions:
+  - lastTransitionTime: "2026-12-17T19:30:42Z"
+    lastUpdateTime: "2026-12-17T19:30:42Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  - lastTransitionTime: "2026-12-17T19:47:20Z"
+    lastUpdateTime: "2026-12-17T19:47:20Z"
+    message: ReplicaSet "ts-admin-route-service-86b45d76bd" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  observedGeneration: 16
+  readyReplicas: 1
+  replicas: 1
+  terminatingReplicas: 0
+  updatedReplicas: 1

@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "10"
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"name":"ts-ui-dashboard","namespace":"train-ticket"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"ts-ui-dashboard"}},"template":{"metadata":{"labels":{"app":"ts-ui-dashboard"}},"spec":{"containers":[{"image":"docker.m.daocloud.io/codewisdom/ts-ui-dashboard:1.0.1","imagePullPolicy":"IfNotPresent","name":"ts-ui-dashboard","ports":[{"containerPort":8080}],"resources":{"limits":{"cpu":"500m","memory":"500Mi"},"requests":{"cpu":"50m","memory":"100Mi"}}}]}}}}
+  creationTimestamp: "2026-11-26T17:52:53Z"
+  generation: 16
+  name: ts-ui-dashboard
+  namespace: train-ticket
+  resourceVersion: "40687140"
+  uid: 6e01b52a-7b9f-41d7-8584-1e521651ff16
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: ts-ui-dashboard
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: ts-ui-dashboard
+    spec:
+      containers:
+      - envFrom:
+        - configMapRef:
+            name: nacos
+        image: docker.m.daocloud.io/codewisdom/ts-ui-dashboard:1.0.1
+        imagePullPolicy: IfNotPresent
+        name: ts-ui-dashboard
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+        resources:
+          limits:
+            cpu: 500m
+            memory: 1Gi
+          requests:
+            cpu: 50m
+            memory: 300Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+status:
+  availableReplicas: 1
+  conditions:
+  - lastTransitionTime: "2026-12-17T19:30:46Z"
+    lastUpdateTime: "2026-12-17T19:30:46Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  - lastTransitionTime: "2026-12-17T20:01:50Z"
+    lastUpdateTime: "2026-12-17T20:02:44Z"
+    message: ReplicaSet "ts-ui-dashboard-844bf7595" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  observedGeneration: 16
+  readyReplicas: 1
+  replicas: 1
+  terminatingReplicas: 0
+  updatedReplicas: 1

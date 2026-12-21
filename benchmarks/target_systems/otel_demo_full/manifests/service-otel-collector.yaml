@@ -16,13 +16,13 @@ metadata:
     helm.sh/chart: opentelemetry-collector-0.165.0
   name: otel-collector
   namespace: otel-demo-full
-  resourceVersion: "34623703"
+  resourceVersion: "40624464"
   uid: b6348e3a-e3b0-4c2b-a4e6-d588649c838e
 spec:
   clusterIP: 10.101.13.90
   clusterIPs:
   - 10.101.13.90
-  internalTrafficPolicy: Local
+  internalTrafficPolicy: Cluster
   ipFamilies:
   - IPv4
   ipFamilyPolicy: SingleStack

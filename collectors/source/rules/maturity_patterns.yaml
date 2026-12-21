@@ -34,7 +34,7 @@ rules:
     message: "HTTP client timeout configured"
     patterns:
       - pattern-either:
-          - pattern: axios.$M(..., {timeout: $T}, ...)
+          - pattern: 'axios.$M(..., {timeout: $T}, ...)'
           - pattern: "{..., timeout: $T, ...}"
     metadata: {cnaa_kind: timeout_configuration, cnaa_value: present}
 
@@ -48,6 +48,20 @@ rules:
           - pattern: $X.setReadTimeout(...)
           - pattern: $X.withDeadlineAfter(...)
           - pattern: $X.connectTimeout(...)
+    metadata: {cnaa_kind: timeout_configuration, cnaa_value: present}
+
+  - id: cnaa-java-httpclient-timeout
+    languages: [java]
+    severity: INFO
+    message: "HTTP client timeout configured (RestTemplate/HttpClient/OkHttp)"
+    patterns:
+      - pattern-either:
+          - pattern: $X.setSocketTimeout(...)
+          - pattern: $X.setConnectionRequestTimeout(...)
+          - pattern: RequestConfig.custom(). ... .setConnectTimeout(...)
+          - pattern: $X.readTimeout(...)
+          - pattern: $X.callTimeout(...)
+          - pattern: $B.connectTimeout(...)
     metadata: {cnaa_kind: timeout_configuration, cnaa_value: present}
 
   - id: cnaa-csharp-timeout
@@ -69,7 +83,7 @@ rules:
       - pattern-either:
           - pattern: "@retry(...)"
           - pattern: "@tenacity.retry(...)"
-          - pattern: for $I in range($N): ...
+          - pattern: 'for $I in range($N): ...'
     metadata: {cnaa_kind: retry_policy, cnaa_value: present}
 
   - id: cnaa-go-retry
@@ -107,13 +121,28 @@ rules:
               for (int $I = 0; $I < $N; $I++) { ... }
     metadata: {cnaa_kind: retry_policy, cnaa_value: present}
 
+  - id: cnaa-java-spring-retry
+    languages: [java]
+    severity: INFO
+    message: "Spring Retry / resilience4j / Hystrix retry or circuit breaker"
+    patterns:
+      - pattern-either:
+          - pattern: "@Retryable(...)"
+          - pattern: RetryTemplate.builder()
+          - pattern: $X.maxAttempts(...)
+          - pattern: "@CircuitBreaker(...)"
+          - pattern: Retry.of(...)
+          - pattern: CircuitBreaker.of(...)
+          - pattern: "@HystrixCommand(...)"
+    metadata: {cnaa_kind: retry_policy, cnaa_value: present}
+
   - id: cnaa-csharp-polly-retry
     languages: [csharp]
     severity: INFO
     message: "Polly retry policy"
     patterns:
       - pattern-either:
-          - pattern: Policy.Handle<...>(...).Retry(...)
+          - pattern: Policy.Handle<$E>(...).Retry(...)
           - pattern: $X.WaitAndRetry(...)
           - pattern: $X.Retry(...)
     metadata: {cnaa_kind: retry_policy, cnaa_value: present}
@@ -159,7 +188,7 @@ rules:
     languages: [csharp]
     severity: INFO
     message: "Exception handler"
-    pattern: try { ... } catch (...) { ... }
+    pattern: try { ... } catch ($E $X) { ... }
     metadata: {cnaa_kind: exception_handling, cnaa_value: present}
 
   # ---------- Trace 插桩 ----------

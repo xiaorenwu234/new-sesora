@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-user-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":12342}],"selector":{"app":"ts-user-service"}}}
+  creationTimestamp: "2026-11-26T17:32:51Z"
+  name: ts-user-service
+  namespace: train-ticket
+  resourceVersion: "34966896"
+  uid: 8e84f70e-bda0-40cf-9104-18fe631aed8a
+spec:
+  clusterIP: 10.104.111.200
+  clusterIPs:
+  - 10.104.111.200
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 12342
+    protocol: TCP
+    targetPort: 12342
+  selector:
+    app: ts-user-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

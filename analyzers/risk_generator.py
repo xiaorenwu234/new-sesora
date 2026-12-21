@@ -28,7 +28,10 @@ def generate(graph, contracts, system_id: str) -> tuple[list, list]:
             targets = graph.services()
         for svc in targets:
             props = graph.service_props(svc)
-            if props.get("infra"):
+            # infra 豁免只适用于带适用性要求的契约（业务服务导向）；
+            # requires=[] 的通用工作负载标准（ARCH-002/008 等）对 infra 同样生效，
+            # 否则可观测栈工作负载的配置违规成为系统性覆盖缺口。
+            if props.get("infra") and c.requires:
                 continue
             if c.requires and not set(c.requires) <= graph.service_tags(svc):
                 continue

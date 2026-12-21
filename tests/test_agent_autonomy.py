@@ -32,6 +32,9 @@ class StubLLM:
     def complete_structured(self, system, user, schema):
         return self.responses.get(schema.__name__)
 
+    def map_structured(self, system, prompts, schema):
+        return [self.complete_structured(system, p, schema) for p in prompts]
+
 
 class FakeCfg:
     def __init__(self, agent=None):
@@ -65,6 +68,9 @@ class StubGraph:
 
     def downstream(self, svc):
         return ["adservice"] if svc == "frontend" else []
+
+    def upstream(self, svc):
+        return ["frontend"] if svc == "adservice" else []
 
     def subgraph_summary(self, svc):
         return {"service": svc}
@@ -274,6 +280,27 @@ class TestSafeSet(unittest.TestCase):
         ranked = [{"id": "a", "utility": 0.0, "estimated_cost": 10}]
         with mock.patch.object(sel, "rank", return_value=ranked):
             self.assertEqual(sel.safe_set(ranked, {}), [])
+
+    def test_diversifies_same_hyp_action_observe(self):
+        """同一 (假设,动作,观测对象) 仅保留效用最高的故障对象变体，
+        避免向 Agent 提供退化 identical 候选。"""
+        sel = self._selector()
+        ranked = [
+            {"hypothesis_id": "H-1", "action_type": "NETWORK_DELAY",
+             "observe_target": "gateway", "fault_target": "svc-a",
+             "utility": 0.9, "estimated_cost": 100},
+            {"hypothesis_id": "H-1", "action_type": "NETWORK_DELAY",
+             "observe_target": "gateway", "fault_target": "svc-b",
+             "utility": 0.9, "estimated_cost": 100},
+            {"hypothesis_id": "H-2", "action_type": "POD_TERMINATION",
+             "observe_target": "seat", "fault_target": "seat",
+             "utility": 0.7, "estimated_cost": 100},
+        ]
+        with mock.patch.object(sel, "rank", return_value=ranked):
+            safe = sel.safe_set(ranked, {}, k=3)
+        self.assertEqual(len(safe), 2)
+        self.assertEqual(safe[0]["fault_target"], "svc-a")
+        self.assertEqual(safe[1]["hypothesis_id"], "H-2")
 
 
 def _cand(i, utility=0.5, cost=100, action="NETWORK_DELAY"):

@@ -6,7 +6,7 @@ metadata:
     meta.helm.sh/release-name: otel-demo-full
     meta.helm.sh/release-namespace: otel-demo-full
   creationTimestamp: "2026-11-25T09:18:32Z"
-  generation: 1
+  generation: 3
   labels:
     app.kubernetes.io/component: payment
     app.kubernetes.io/managed-by: Helm
@@ -17,7 +17,7 @@ metadata:
     opentelemetry.io/name: payment
   name: payment
   namespace: otel-demo-full
-  resourceVersion: "34624262"
+  resourceVersion: "40674670"
   uid: 62d422fc-50f2-4ba0-a2a4-dbd50eece43d
 spec:
   progressDeadlineSeconds: 600
@@ -94,19 +94,19 @@ spec:
 status:
   availableReplicas: 1
   conditions:
-  - lastTransitionTime: "2026-11-25T09:18:45Z"
-    lastUpdateTime: "2026-11-25T09:18:45Z"
-    message: Deployment has minimum availability.
-    reason: MinimumReplicasAvailable
-    status: "True"
-    type: Available
   - lastTransitionTime: "2026-11-25T09:18:35Z"
     lastUpdateTime: "2026-11-25T09:18:45Z"
     message: ReplicaSet "payment-7b554d79c5" has successfully progressed.
     reason: NewReplicaSetAvailable
     status: "True"
     type: Progressing
-  observedGeneration: 1
+  - lastTransitionTime: "2026-12-17T19:30:35Z"
+    lastUpdateTime: "2026-12-17T19:30:35Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  observedGeneration: 3
   readyReplicas: 1
   replicas: 1
   terminatingReplicas: 0

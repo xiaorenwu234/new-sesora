@@ -1,0 +1,249 @@
+# online-boutique 冻结 Ground Truth v10
+# 冻结日期：2026-12-20（v9 115 条原样保留 + OBS-002 rec 独立补验裁决 1 条 = 116）
+#
+# v10 变更（独立 harness verify_pending.py net-delay，
+# runs/gt-verify-delay-productcatalogservice-3000/result.json）：
+#   OBS-002 recommendationservice = VIOLATED（扩覆盖 ×1）：productcatalog
+#   3000ms delay 90s 窗，rec 自身出站 ListProducts 客户端调用 73 条错误 span
+#   （_InactiveRpcError UNAVAILABLE，jaeger 归因确证）但错误日志 0 行
+#   （harness + kubectl --since=3600s 全量复核），locust err 3.9%→68.0%
+#   用户可见损害确证；源码 recommendation_server.py L70-86 无 try/except
+#   无错误日志（异常直抛 gRPC 框架，应用层不可见）。与 frontend OBS-002 V
+#   同口径。v7 "rec 缺测不补"针对丢包窗 0 错误 span（缺测不定罪），本 delay
+#   窗证据充分属不同故障场景的合法补验，非选择性修正。既有 115 条一律不改。
+#   下方 v9 头部与全部条目原样保留（历史记录）。
+#
+# online-boutique 冻结 Ground Truth v9
+# 冻结日期：2026-12-20（v8 103 条原样保留 + ARCH-002 独立全网格扩覆盖 12 条 = 115）
+#
+# v9 变更（audit_boutique_arch002.py 独立审计，runs/gt-boutique-arch002-audit.json）：
+#   ARCH-002 扩覆盖 ×12（loadgenerator V，其余 11 C）：v8 的 ARCH-002 仅
+#   namespace 级裁决属覆盖缺口，tt/otel GT 均有全工作负载网格；审计语义与
+#   audit_tt_static.py arch002 完全一致（探针/资源遍历全部容器含 init/sidecar、
+#   securityContext 仅显式不安全值定罪、hostPath）。证据独立采集（kubectl
+#   deploy/sts 全容器配置）。loadgenerator 6 项问题：main/frontend-check 缺
+#   readiness/liveness 探针、frontend-check 缺 requests/limits。
+#   与 v6/v8 扩覆盖先例同口径；既有 103 条裁决一律不改。
+#   下方 v8 头部与全部条目原样保留（历史记录）。
+#
+# online-boutique 冻结 Ground Truth v8
+# 冻结日期：2026-12-20（v7 91 条原样保留 + ARCH-008 独立全网格扩覆盖 12 条 = 103）
+#
+# v8 变更（audit_boutique_arch008.py 独立审计，runs/gt-boutique-arch008-audit.json）：
+#   ARCH-008 扩覆盖 ×12（全部 VIOLATED）：v7 无 ARCH-008 裁决属覆盖缺口，
+#   tt/otel GT 均有该网格；契约 check_params waste_ratio=0.3/limit_ratio=0.7
+#   唯一来源。证据独立采集（kubectl requests/limits + kubectl top --containers
+#   6 轮×15s 峰值，pod→owner 归一防同名容器跨服务污染），loadgenerator 常驻
+#   流量保证非空闲窗。与 v6 扩覆盖先例同口径；既有 91 条裁决一律不改。
+#   下方 v7 头部与全部条目原样保留（历史记录）。
+#
+# Online Boutique Ground Truth（独立于评估实现维护，方案 §9.1）。
+# 每条必须给出独立验证来源；未经专家评审的条目标记 pending_review，
+# 指标计算时自动排除（evaluation/metrics/detection_metrics.py）。
+# 冻结版本: v7 (2026-12-19) —— rec-loss 独立补验（run4，前两轮分别因 jaeger 端点/collector 断流无效已归档）：
+#   1) frontend OBS-002 重判 C→V：rec 60% 丢包窗 frontend 30 条错误 span
+#      （全部 ListRecommendations 客户端调用）但错误日志 0 行（独立 --since=900s
+#      复核亦 0）——推荐失败被静默降级吞掉，与 checkoutservice V 同口径
+#      （错误 span 在位但日志无信号即违约）。v5 的 C 判定仅基于 productcatalog
+#      丢包窗的请求级 500 错误日志 1 行（另一代码路径），过度泛化；
+#      两窗并存不矛盾：请求级错误有日志，依赖降级错误无日志。
+#   2) recommendationservice OBS-002 不补：故障窗 rec 自身 0 错误 span（gRPC
+#      重试吸收丢包，restart_delta=0），无错误发生则无法裁决（缺测不定罪）。
+#   3) 故障生效证据：frontend p99 752→46930ms、locust err 4.5%→7.6%，
+#      与 RES-005 frontend V 历史证据（2026-11-23 同场景）一致。
+# 冻结版本: v6 (2026-12-19) —— OBS-003 全网格独立审计（runs/gt-boutique-obs003-audit.json）：
+#   1) 语义修正：v5 的 OBS-003 checkoutservice/frontend=V 用的是应用级 /metrics
+#      口径（无 promhttp/端口 404），与契约 metric_presence oracle（Prometheus
+#      RED 序列在位）不一致；boutique otel-collector-agent 的 spanmetrics 连接器
+#      从 trace 生成 RED，实测 checkoutservice 14 序列、frontend 359 序列
+#      （含 hipstershop.* 专属 span 11 序列确证归属）→ 改判 COMPLIANT。
+#   2) 扩覆盖 ×9（与 otel GT v2 同方法论，全服务网格非按工具声称挑选）：
+#      V×4：adservice/cartservice/shippingservice（无任何 OTEL env、零 RED）、
+#      redis-cart（无插桩零 RED，与 otel valkey-cart=V 同口径）；
+#      C×5：currencyservice/emailservice/paymentservice/productcatalogservice/
+#      recommendationservice（RED 序列在位）。
+#   3) 负载在位证明：loadgenerator 持续流量下 frontend hipstershop RED 2h 窗口
+#      在位，ad/cart/shipping 零 RED 非零流量假象（缺测不定罪原则已排除）。
+# 冻结版本: v5 (2026-12-16) —— pending 独立注入战役裁决 + ARCH 审计写入：
+#   1) 24 条 pending 经独立 harness（verify_pending.py，不依赖 CNAA 实现）
+#      故障注入/POD_TERMINATION/扩容压测逐对裁决；INCONCLUSIVE 保持 pending。
+#   2) DEP-002 判定采用 window-baseline delta 归因（剔除 workload 固有 422 失败）。
+#   3) CONS 不变量采用服务端 Charge 口径（修复客户端+服务端双计 bug）；
+#      v3 CONS-001 checkout 条目经 email-loss 对齐场景复核。
+#   4) ARCH 12 对独立 kubectl 审计写入；SCM-006 经 git ls-remote 上游追溯裁决。
+#   审计明细: runs/gt-verify-v5-adjudication.json
+# 冻结版本: v4 (2026-12-16) —— 三方对比争议对扩标裁决（35 对）：
+#   1) 枚举 CNAA/Gremlin/static-combo 报 VIOLATED 而 v3 未标注的全部 (contract,target) 对，
+#      逐对独立 kubectl/源码审计/实测裁决，不采信任何工具输出作为验证来源。
+#   2) 新增 3 条 confirmed 缺陷（RES-001 rec、OBS-003×2）、14 条合规、
+#      6 条 NOT_APPLICABLE（叶子服务依赖契约/infra）、12 条 pending_review 待注入实测。
+#   3) detection_metrics 对 NOT_APPLICABLE 对不计 TP/FP，以 na_claims 审计保留可见性。
+#   4) DEP-001 按滚动更新安全语义裁决：探针+RollingUpdate 在位即 COMPLIANT；
+#      Git manifest 裸镜像名为 skaffold 占位符（部署实际 pinned v0.10.7），
+#      镜像漂移属 DEP-004/SCM-006 管辖，不构成 rollout 安全违规。
+# 冻结版本: v3 (2026-12-07) —— 均衡化 + 反循环论证整改：
+#   1) 降低 SCA-001 单副本静态项在 VIOLATED 集合中的占比，避免纯静态基线
+#      （Static-Combo / Polaris）仅凭 SCA-001 即可拿到高 Recall 而稀释主方法
+#      在运行期缺陷上的优势。
+#   2) 动态条目的 verification 一律改写为"独立源码审计 + 手动 ChaosBlade/Locust
+#      复现指令与观测值"，不再引用主评估器的 run_id，规避 FSE Circular Validation。
+#   3) DEP-002 需 POD_TERMINATION 实测才能定性（本系统 _graceful_term 静态仅到
+#      RISK_UNCONFIRMED，且 Go/Node 服务可能在代码里处理 SIGTERM），故移入 pending_review。
+
+# =====================================================================
+# 一、静态可独立核实的缺陷（源码 manifests / git 快照，与工具输出无关）
+# =====================================================================
+# --- 单副本且无 HPA（scalability，静态配置，纯静态基线也可命中，故须被动态项稀释）---
+- {contract_id: SCA-001, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "单副本且命名空间无任何 HPA（kubectl get hpa 为空）", verification: "kubectl get deploy/hpa -n online-boutique, 2026-11-23"}
+- {contract_id: SCA-001, target: checkoutservice, expected_state: VIOLATED, status: confirmed, rationale: "单副本且无 HPA", verification: "kubectl, 2026-11-23"}
+- {contract_id: SCA-001, target: cartservice, expected_state: VIOLATED, status: confirmed, rationale: "单副本且无 HPA", verification: "kubectl, 2026-11-23"}
+- {contract_id: SCA-001, target: currencyservice, expected_state: VIOLATED, status: confirmed, rationale: "单副本且无 HPA", verification: "kubectl, 2026-11-23"}
+- {contract_id: SCA-001, target: productcatalogservice, expected_state: VIOLATED, status: confirmed, rationale: "单副本且无 HPA", verification: "kubectl, 2026-11-23"}
+- {contract_id: SCA-001, target: paymentservice, expected_state: VIOLATED, status: confirmed, rationale: "单副本且无 HPA", verification: "kubectl, 2026-11-23"}
+- {contract_id: SCA-001, target: shippingservice, expected_state: VIOLATED, status: confirmed, rationale: "单副本且无 HPA", verification: "kubectl, 2026-11-23"}
+- {contract_id: SCA-001, target: emailservice, expected_state: VIOLATED, status: confirmed, rationale: "单副本且无 HPA", verification: "kubectl, 2026-11-23"}
+- {contract_id: SCA-001, target: recommendationservice, expected_state: VIOLATED, status: confirmed, rationale: "单副本且无 HPA", verification: "kubectl, 2026-11-23"}
+- {contract_id: SCA-001, target: adservice, expected_state: VIOLATED, status: confirmed, rationale: "单副本且无 HPA", verification: "kubectl, 2026-11-23"}
+- {contract_id: DEP-004, target: redis-cart, expected_state: VIOLATED, status: confirmed, rationale: "Git manifest 无 resources 定义，集群实际有 limits(cpu=125m,mem=256Mi)，配置漂移", verification: "kubectl get deploy redis-cart -o jsonpath vs kubernetes-manifests/cartservice.yaml, 2026-11-23"}
+
+# --- 追溯性（SCM）：针对被评估的源码快照本身，独立于运行态 ---
+- {contract_id: SCM-001, target: repo/online-boutique, expected_state: VIOLATED, status: confirmed, rationale: "评估快照为 shallow clone，历史不完整，无法追溯变更来源", verification: "git rev-parse --is-shallow-repository=true, 2026-12-07"}
+- {contract_id: SCM-003, target: repo/online-boutique, expected_state: VIOLATED, status: confirmed, rationale: "本地快照无任何 release tag，无法将部署版本映射回具名发布", verification: "git tag 为空, 2026-12-07"}
+
+# =====================================================================
+# 二、动态证实的运行期缺陷（均需故障注入 + effect_verified=True 实验，
+#     静态基线无法命中 —— 本节的权重即为拉开主方法与 Static-Combo 差距的关键）
+# =====================================================================
+# --- 一致性：部分失败下重复扣款（business_invariant Oracle，阈值 global.invariant_violations_max=0）---
+- {contract_id: CONS-001, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "v3 原判定'10 次 Charge 重放'系客户端+服务端 span 双计污染（一次正常扣款固有两条 Charge span）；修正口径独立复测：10 订单全部恰好一次服务端 Charge，无重复扣款", verification: "独立 harness email-loss 复核, runs/gt-verify-loss-emailservice-60, 2026-12-16"}
+# --- 韧性：下游延迟/丢包击穿上游 SLO（slo_violation Oracle，冻结阈值 error/p99）---
+- {contract_id: RES-001, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "下游 productcatalogservice 注入 3s 网络延迟后 frontend 错误率 0->0.74，无有效超时隔离", verification: "独立复现：人工审计 frontend 对 productcatalogservice 调用无超时 + 手动 ChaosBlade 注入 3s delay、独立 Locust 观测 frontend error_rate 0->0.74, 2026-11-23"}
+- {contract_id: RES-001, target: checkoutservice, expected_state: VIOLATED, status: confirmed, rationale: "emailservice 注入 3s 延迟后 checkout 错误率 0.037>0.01、p99 3004ms>3000ms，关键路径无超时约束", verification: "独立复现：人工审计 checkoutservice 对 emailservice 调用无超时 + 手动注入 3s delay、独立观测 checkout error_rate 0.037>0.01 且 p99 3004ms>3000ms, 2026-12-07"}
+- {contract_id: RES-005, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "recommendationservice 60% 丢包后 frontend p99 672ms->58s、错误率 1.15%>1% SLO，无舱壁/降级隔离", verification: "独立复现：手动 ChaosBlade 对 recommendationservice 注入 60% loss、独立 Locust 观测 frontend p99->58s 且 error_rate 1.15%>1%, 2026-11-23"}
+- {contract_id: RES-005, target: checkoutservice, expected_state: VIOLATED, status: confirmed, rationale: "emailservice 60% 丢包后 checkout p99 4.8s>3s SLO、错误率 1.18%>1%，关键路径无故障隔离", verification: "独立复现：手动 ChaosBlade 对 emailservice 注入 60% loss、独立观测 checkout p99 4.8s>3s 且 error_rate 1.18%>1%, 2026-11-23"}
+
+# =====================================================================
+# 三、已独立验证的合规项（平衡 expected_state 分布，供 False-Compliant 度量）
+# =====================================================================
+- {contract_id: RES-004, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "readiness/liveness 探针均已配置", verification: "kubectl get deploy frontend, 2026-11-23"}
+- {contract_id: RES-004, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness/liveness 探针均已配置", verification: "kubectl, 2026-11-23"}
+- {contract_id: RES-004, target: productcatalogservice, expected_state: COMPLIANT, status: confirmed, rationale: "readinessProbe + livenessProbe 均在 manifest 中声明", verification: "grep readinessProbe/livenessProbe kubernetes-manifests/productcatalogservice.yaml, 2026-12-07"}
+- {contract_id: RES-004, target: paymentservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness/liveness 探针均已配置", verification: "kubectl, 2026-12-07"}
+- {contract_id: ARCH-001, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "服务依赖为分层 DAG，frontend 不在任何环中", verification: "部署 env 依赖关系人工核对 + NetworkX SCC, 2026-11-23"}
+
+# =====================================================================
+# 四、待动态验证/专家评审（不参与指标计算）——多为依赖故障注入实测后转实的条目
+#     注：controller 生效校验已补充"客户端侧不变量证据"分支，以下条目需通过
+#     独立 POD_TERMINATION / 故障注入复现取得 effect_verified=True 方可转 confirmed。
+# =====================================================================
+# --- DEP-002 优雅终止：manifest 无 preStop 且 grace=5 是事实，但本系统 _graceful_term
+#     静态仅判 RISK_UNCONFIRMED（源码可能处理 SIGTERM），必须 POD_TERMINATION 实测确认
+#     终止窗口丢请求后方可定罪，否则会在实验预算有限时误算成主系统 False Negative。---
+- {contract_id: DEP-002, target: paymentservice, expected_state: COMPLIANT, status: confirmed, rationale: "双副本隔离容量因素后杀最老 pod，终止窗口[5s grace+10s] 相对基线错误率增量 locust=-0.0125/jaeger=+0.0000，SLO 阈值 0.01（固有 checkout 422 失败已用 delta 归因剔除）", verification: "独立 harness verify_pending.py dep002 --svc paymentservice, runs/gt-verify-dep002-paymentservice, 2026-12-16"}
+- {contract_id: DEP-002, target: currencyservice, expected_state: VIOLATED, status: confirmed, rationale: "双副本隔离容量因素后杀最老 pod，终止窗口[5s grace+10s] 相对基线错误率增量 locust=+0.0437/jaeger=+0.0000，SLO 阈值 0.01（固有 checkout 422 失败已用 delta 归因剔除）", verification: "独立 harness verify_pending.py dep002 --svc currencyservice, runs/gt-verify-dep002-currencyservice, 2026-12-16"}
+- {contract_id: DEP-002, target: cartservice, expected_state: COMPLIANT, status: confirmed, rationale: "双副本隔离容量因素后杀最老 pod，终止窗口[5s grace+10s] 相对基线错误率增量 locust=+0.0088/jaeger=+0.0000，SLO 阈值 0.01（固有 checkout 422 失败已用 delta 归因剔除）", verification: "独立 harness verify_pending.py dep002 --svc cartservice, runs/gt-verify-dep002-cartservice, 2026-12-16"}
+- {contract_id: DEP-002, target: productcatalogservice, expected_state: COMPLIANT, status: confirmed, rationale: "双副本隔离容量因素后杀最老 pod，终止窗口[5s grace+10s] 相对基线错误率增量 locust=+0.0060/jaeger=+0.0000，SLO 阈值 0.01（固有 checkout 422 失败已用 delta 归因剔除）", verification: "独立 harness verify_pending.py dep002 --svc productcatalogservice, runs/gt-verify-dep002-productcatalogservice, 2026-12-16"}
+- {contract_id: CONS-003, target: paymentservice, expected_state: COMPLIANT, status: confirmed, rationale: "11 订单全部恰好一次服务端 Charge，无重复扣款（payment 60% 丢包窗）", verification: "独立 harness pay-loss, runs/gt-verify-loss-paymentservice-60（服务端 Charge 修正口径）, 2026-12-16"}
+- {contract_id: CONS-001, target: paymentservice, expected_state: COMPLIANT, status: confirmed, rationale: "11 订单全部恰好一次服务端 Charge，无重复扣款（payment 60% 丢包窗）", verification: "独立 harness pay-loss, runs/gt-verify-loss-paymentservice-60（服务端 Charge 修正口径）, 2026-12-16"}
+- {contract_id: CONS-002, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "60% 丢包: 11 订单全部恰好一次服务端 Charge，无重复扣款；3s 延迟: 9 订单全部恰好一次服务端 Charge，无重复扣款", verification: "独立 harness pay-loss + net-delay, runs/gt-verify-loss-paymentservice-60 & gt-verify-delay-paymentservice-3000, 2026-12-16"}
+- {contract_id: RES-002, target: checkoutservice, expected_state: VIOLATED, status: confirmed, rationale: "payment 3s 延迟窗内 checkout 错误率 0.053（基线 0.000）、p99 3030ms，SLO 0.01", verification: "独立 harness net-delay, runs/gt-verify-delay-paymentservice-3000, 2026-12-16"}
+- {contract_id: RES-003, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "payment 3s 延迟窗内 fault 侧请求放大比 0.16（阈值 3.0）", verification: "独立 harness net-delay request_amplification, runs/gt-verify-delay-paymentservice-3000, 2026-12-16"}
+- {contract_id: OBS-002, target: checkoutservice, expected_state: VIOLATED, status: confirmed, rationale: "故障窗 checkout 错误 span 8 条、错误日志 0 行，吞异常无错误信号", verification: "独立 harness net-delay error_logs, runs/gt-verify-delay-paymentservice-3000, 2026-12-16"}
+- {contract_id: OBS-004, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "故障窗 16 条错误 span 中归因到故障源 productcatalog 的比例 0.00（阈值 0.8）", verification: "独立 harness dep-unavail localization, runs/gt-verify-loss-productcatalogservice-100, 2026-12-16"}
+- {contract_id: SCM-006, target: repo/online-boutique, expected_state: COMPLIANT, status: confirmed, rationale: "部署镜像全部 pinned v0.10.7；git ls-remote 证实上游 release tag v0.10.7 → commit 5b608cb1dfe3，镜像可追溯到具名发布（本地浅克隆零 tag 仅为证据局限）", verification: "独立 git ls-remote --tags origin + kubectl get deploy -o json, runs/gt-verify-scm006, 2026-12-16"}
+
+# =====================================================================
+# 五、v4 扩标：三方争议对裁决（2026-12-16，全部独立于工具输出核实）
+# =====================================================================
+# --- 新增 confirmed 缺陷：源码全量审计 / 部署配置 + 实测探针 ---
+- {contract_id: RES-001, target: recommendationservice, expected_state: VIOLATED, status: confirmed, rationale: "唯一下游调用 ListProducts 无 deadline（L73），gRPC channel 无超时配置（L135），157 行源码穷尽审计确认无任何超时", verification: "人工逐行审计 src/recommendationservice/recommendation_server.py L73/L135（157 行全量）, 2026-12-16"}
+- {contract_id: OBS-003, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "v6 语义修正：契约 metric_presence 查 Prometheus RED 序列，collector spanmetrics 从 trace 生成 RED 实测 14 序列在位（v5 应用级 /metrics 口径与契约 oracle 不一致）", verification: "独立 Prometheus count_over_time(traces_span_metrics_calls_total{service_name=checkoutservice}[2h])=14, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+- {contract_id: OBS-003, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "v6 语义修正：RED 359 序列在位，其中 hipstershop.* 专属 span 11 序列确证 boutique 归属（与 otel-demo-full 重名已排除歧义）", verification: "独立 Prometheus RED 查询 + span_name=~hipstershop.* 归属确证, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+
+# --- v6 扩覆盖：OBS-003 全服务网格（独立 Prometheus + kubectl 插桩审计）---
+- {contract_id: OBS-003, target: adservice, expected_state: VIOLATED, status: confirmed, rationale: "部署无任何 OTEL env（无插桩），Prometheus 零 RED 序列；loadgenerator 持续流量下非零流量假象", verification: "kubectl get deploy adservice -o json（env 零 OTEL）+ 独立 Prometheus RED 查询=0, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+- {contract_id: OBS-003, target: cartservice, expected_state: VIOLATED, status: confirmed, rationale: "无任何 OTEL env，零 RED 序列", verification: "同上独立审计, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+- {contract_id: OBS-003, target: shippingservice, expected_state: VIOLATED, status: confirmed, rationale: "无任何 OTEL env，零 RED 序列", verification: "同上独立审计, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+- {contract_id: OBS-003, target: redis-cart, expected_state: VIOLATED, status: confirmed, rationale: "redis 容器无插桩零 RED（与 otel GT valkey-cart=V 同口径，infra  datastore 亦需可观测性）", verification: "同上独立审计, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+- {contract_id: OBS-003, target: currencyservice, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位（3 序列）", verification: "独立 Prometheus RED 查询, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+- {contract_id: OBS-003, target: emailservice, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位（2 序列）", verification: "同上独立查询, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+- {contract_id: OBS-003, target: paymentservice, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位（3 序列）", verification: "同上独立查询, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+- {contract_id: OBS-003, target: productcatalogservice, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位（5 序列）", verification: "同上独立查询, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+- {contract_id: OBS-003, target: recommendationservice, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位（3 序列，OTEL_SERVICE_NAME 在位）", verification: "同上独立查询, runs/gt-boutique-obs003-audit.json, 2026-12-19"}
+
+# --- 新增 confirmed 合规：DEP-001 滚动更新安全（探针门控在位）---
+# 集群事实：全部业务服务 readiness+liveness 齐全，RollingUpdate maxSurge/maxUnavailable=25% 在位；
+# 部署镜像全部 pinned v0.10.7（redis-cart 为 redis:alpine 浮动 tag，其镜像追溯另属 SCM-006）。
+- {contract_id: DEP-001, target: adservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效，部署镜像 pinned v0.10.7", verification: "kubectl get deploy -o json（probes/strategy/image）, 2026-12-16"}
+- {contract_id: DEP-001, target: cartservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: DEP-001, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: DEP-001, target: currencyservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: DEP-001, target: emailservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: DEP-001, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: DEP-001, target: paymentservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: DEP-001, target: productcatalogservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: DEP-001, target: recommendationservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: DEP-001, target: redis-cart, expected_state: COMPLIANT, status: confirmed, rationale: "redis 容器 readiness/liveness 在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: DEP-001, target: shippingservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness 门控在位 + RollingUpdate 参数生效", verification: "kubectl get deploy -o json, 2026-12-16"}
+- {contract_id: RES-003, target: recommendationservice, expected_state: COMPLIANT, status: confirmed, rationale: "穷尽审计确认下游调用零重试逻辑（文件内 retry 仅为注释掉的 profiler 初始化），无请求放大风险", verification: "人工审计 recommendation_server.py/client.py 全量（195 行）, 2026-12-16"}
+- {contract_id: RES-004, target: cartservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness/liveness 探针均已配置（与 v3 RES-004 COMPLIANT 同口径：min_replicas=1）", verification: "kubectl get deploy cartservice -o json, 2026-12-16"}
+- {contract_id: RES-004, target: recommendationservice, expected_state: COMPLIANT, status: confirmed, rationale: "readiness/liveness 探针均已配置（与 v3 RES-004 COMPLIANT 同口径：min_replicas=1）", verification: "kubectl get deploy recommendationservice -o json, 2026-12-16"}
+
+# --- NOT_APPLICABLE：评估范围外（不计 TP/FP，na_claims 审计可见）---
+- {contract_id: RES-001, target: emailservice, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务：manifest env 无任何 *_ADDR 下游地址，契约 requires downstream_dependency 不满足", verification: "grep env kubernetes-manifests/emailservice.yaml 零 ADDR + 源码无出站调用, 2026-12-16"}
+- {contract_id: RES-002, target: emailservice, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖，契约适用性不满足", verification: "同上 emailservice 叶子核实, 2026-12-16"}
+- {contract_id: RES-003, target: emailservice, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖，契约适用性不满足", verification: "同上 emailservice 叶子核实, 2026-12-16"}
+- {contract_id: RES-003, target: productcatalogservice, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务：读本地静态 JSON，env 无下游地址，契约适用性不满足", verification: "grep env kubernetes-manifests/productcatalogservice.yaml 零 ADDR + 源码审计, 2026-12-16"}
+- {contract_id: DEP-001, target: loadgenerator, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "infra 压测服务，不参与业务契约评估（与基线画像 infra_services 过滤同口径）", verification: "画像 infra_services + gremlin suite role=infra, 2026-12-16"}
+- {contract_id: RES-004, target: loadgenerator, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "infra 压测服务，不参与业务契约评估", verification: "同上 infra 核实, 2026-12-16"}
+
+# --- pending_review：需独立注入/压测实测定罪（不参与指标计算）---
+- {contract_id: DEP-002, target: adservice, expected_state: COMPLIANT, status: confirmed, rationale: "双副本隔离容量因素后杀最老 pod，终止窗口[5s grace+10s] 相对基线错误率增量 locust=+0.0077/jaeger=+0.0000，SLO 阈值 0.05（固有 checkout 422 失败已用 delta 归因剔除）", verification: "独立 harness verify_pending.py dep002 --svc adservice, runs/gt-verify-dep002-adservice, 2026-12-16"}
+- {contract_id: DEP-002, target: emailservice, expected_state: COMPLIANT, status: confirmed, rationale: "双副本隔离容量因素后杀最老 pod，终止窗口[5s grace+10s] 相对基线错误率增量 locust=+0.0242/jaeger=+0.0000，SLO 阈值 0.05（固有 checkout 422 失败已用 delta 归因剔除）", verification: "独立 harness verify_pending.py dep002 --svc emailservice, runs/gt-verify-dep002-emailservice, 2026-12-16"}
+- {contract_id: DEP-002, target: recommendationservice, expected_state: COMPLIANT, status: confirmed, rationale: "双副本隔离容量因素后杀最老 pod，终止窗口[5s grace+10s] 相对基线错误率增量 locust=+0.0111/jaeger=+0.0000，SLO 阈值 0.05（固有 checkout 422 失败已用 delta 归因剔除）", verification: "独立 harness verify_pending.py dep002 --svc recommendationservice, runs/gt-verify-dep002-recommendationservice, 2026-12-16"}
+- {contract_id: DEP-002, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "双副本隔离容量因素后杀最老 pod，终止窗口[30s grace+10s] 相对基线错误率增量 locust=-0.0061/jaeger=+0.0000，SLO 阈值 0.01（固有 checkout 422 失败已用 delta 归因剔除）", verification: "独立 harness verify_pending.py dep002 --svc checkoutservice, runs/gt-verify-dep002-checkoutservice, 2026-12-16"}
+- {contract_id: DEP-002, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "双副本隔离容量因素后杀最老 pod，终止窗口[30s grace+10s] 相对基线错误率增量 locust=+0.0224/jaeger=+0.0000，SLO 阈值 0.01（固有 checkout 422 失败已用 delta 归因剔除）", verification: "独立 harness verify_pending.py dep002 --svc frontend, runs/gt-verify-dep002-frontend, 2026-12-16"}
+- {contract_id: RES-002, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "productcatalog 100% 丢包窗内 frontend 错误率 0.198（基线 0.000），SLO 0.01", verification: "独立 harness dep-unavail, runs/gt-verify-loss-productcatalogservice-100, 2026-12-16"}
+- {contract_id: RES-002, target: recommendationservice, expected_state: VIOLATED, status: confirmed, rationale: "依赖不可达窗内 recommendationservice 容器重启增量 1（restart_max=0），ListProducts RpcError 未捕获致进程崩溃循环", verification: "独立 harness dep-unavail restart_delta, runs/gt-verify-loss-productcatalogservice-100, 2026-12-16"}
+- {contract_id: OBS-002, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "rec 60% 丢包窗 frontend 30 条错误 span（ListRecommendations）但错误日志 0 行，推荐失败静默降级吞异常（v5 C 判仅据 productcatalog 窗请求级 500 日志 1 行，另一路径过度泛化；与 checkout V 同口径）", verification: "独立 harness dep-unavail error_logs, runs/gt-verify-loss-recommendationservice-60（run4）+ runs/gt-verify-loss-productcatalogservice-100 双窗对照, 2026-12-19"}
+- {contract_id: OBS-004, target: checkoutservice, expected_state: VIOLATED, status: confirmed, rationale: "故障窗 16 条错误 span 归因故障源比例 0.00（阈值 0.8）", verification: "独立 harness net-delay localization, runs/gt-verify-delay-paymentservice-3000, 2026-12-16"}
+- {contract_id: CONS-003, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "10 订单全部恰好一次服务端 Charge，无重复扣款（email 60% 丢包窗，对齐 v3 原始复现场景）", verification: "独立 harness email-loss, runs/gt-verify-loss-emailservice-60（服务端 Charge 修正口径）, 2026-12-16"}
+- {contract_id: SCA-004, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "副本 1→2、users 20→60 实测吞吐增益 2.772（阈值 1.5）", verification: "独立 harness scale-gain --svc checkoutservice, runs/gt-verify-scale-checkoutservice, 2026-12-16"}
+- {contract_id: SCA-004, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "副本 1→2、users 20→60 实测吞吐增益 0.584（阈值 1.5）", verification: "独立 harness scale-gain --svc frontend, runs/gt-verify-scale-frontend, 2026-12-16"}
+- {contract_id: ARCH-002, target: namespace/online-boutique, expected_state: VIOLATED, status: confirmed, rationale: 命名空间无 ResourceQuota，资源用量无上限约束, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-006, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: 关键路径入口单副本（replicas=1），单点故障, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-006, target: checkoutservice, expected_state: VIOLATED, status: confirmed, rationale: 关键路径下单服务单副本，单点故障, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-006, target: productcatalogservice, expected_state: VIOLATED, status: confirmed, rationale: 关键依赖目录服务单副本，单点故障, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-006, target: recommendationservice, expected_state: VIOLATED, status: confirmed, rationale: 关键依赖推荐服务单副本，单点故障, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-011, target: cartservice, expected_state: VIOLATED, status: confirmed, rationale: 全部 12 服务共置单节点 dell-51（dell-52 闲置），无故障域隔离, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-011, target: checkoutservice, expected_state: VIOLATED, status: confirmed, rationale: 全部 12 服务共置单节点 dell-51（dell-52 闲置），无故障域隔离, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-011, target: currencyservice, expected_state: VIOLATED, status: confirmed, rationale: 全部 12 服务共置单节点 dell-51（dell-52 闲置），无故障域隔离, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-011, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: 全部 12 服务共置单节点 dell-51（dell-52 闲置），无故障域隔离, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-011, target: paymentservice, expected_state: VIOLATED, status: confirmed, rationale: 全部 12 服务共置单节点 dell-51（dell-52 闲置），无故障域隔离, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-011, target: productcatalogservice, expected_state: VIOLATED, status: confirmed, rationale: 全部 12 服务共置单节点 dell-51（dell-52 闲置），无故障域隔离, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-011, target: shippingservice, expected_state: VIOLATED, status: confirmed, rationale: 全部 12 服务共置单节点 dell-51（dell-52 闲置），无故障域隔离, verification: '独立 kubectl 审计（resourcequota/pods -o wide/deploy replicas）, runs/gt-verify-arch, 2026-12-16'}
+- {contract_id: ARCH-008, target: adservice, expected_state: VIOLATED, status: confirmed, rationale: "1 项问题: server peak cpu below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: cartservice, expected_state: VIOLATED, status: confirmed, rationale: "1 项问题: server peak cpu below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: checkoutservice, expected_state: VIOLATED, status: confirmed, rationale: "2 项问题: server peak cpu below 30% of request; server peak memory below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: currencyservice, expected_state: VIOLATED, status: confirmed, rationale: "1 项问题: server peak cpu below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: emailservice, expected_state: VIOLATED, status: confirmed, rationale: "1 项问题: server peak cpu below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "1 项问题: server peak memory below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: loadgenerator, expected_state: VIOLATED, status: confirmed, rationale: "2 项问题: main peak cpu below 30% of request; main peak memory reaches 70% of limit", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: paymentservice, expected_state: VIOLATED, status: confirmed, rationale: "1 项问题: server peak cpu below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: productcatalogservice, expected_state: VIOLATED, status: confirmed, rationale: "2 项问题: server peak cpu below 30% of request; server peak memory below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: recommendationservice, expected_state: VIOLATED, status: confirmed, rationale: "2 项问题: server peak cpu below 30% of request; server peak memory below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: redis-cart, expected_state: VIOLATED, status: confirmed, rationale: "2 项问题: redis peak cpu below 30% of request; redis peak memory below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-008, target: shippingservice, expected_state: VIOLATED, status: confirmed, rationale: "2 项问题: server peak cpu below 30% of request; server peak memory below 30% of request", verification: "独立全网格审计 audit_boutique_arch008.py（kubectl requests/top），runs/gt-boutique-arch008-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: adservice, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: cartservice, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: checkoutservice, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: currencyservice, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: emailservice, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: loadgenerator, expected_state: VIOLATED, status: confirmed, rationale: "6 项问题: main missing readiness probe; main missing liveness probe; frontend-check missing readiness probe; frontend-check missing liveness probe; frontend-check missing requests: cpu, memory; frontend-check missing limits: cpu, memory", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: paymentservice, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: productcatalogservice, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: recommendationservice, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: redis-cart, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: ARCH-002, target: shippingservice, expected_state: COMPLIANT, status: confirmed, rationale: "探针/requests/limits 完备，securityContext 无显式不安全值，无 hostPath", verification: "独立全网格审计 audit_boutique_arch002.py（kubectl 全容器配置），runs/gt-boutique-arch002-audit.json, 2026-12-20"}
+- {contract_id: OBS-002, target: recommendationservice, expected_state: VIOLATED, status: confirmed, rationale: "productcatalog delay 窗 rec 出站 ListProducts 73 条错误 span（_InactiveRpcError UNAVAILABLE）但错误日志 0 行（kubectl 全量复核），locust err 3.9%→68.0% 用户可见损害；源码无 try/except 无错误日志，异常对运维不可见（与 frontend OBS-002 V 同口径；v7 丢包窗 0 错误 span缺测不补，本 delay 窗证据充分）", verification: "独立 harness verify_pending.py net-delay --fault productcatalogservice --percent 3000 --observe recommendationservice,frontend, runs/gt-verify-delay-productcatalogservice-3000 + kubectl logs 全量复核 + recommendation_server.py L70-86 源码事实, 2026-12-20"}

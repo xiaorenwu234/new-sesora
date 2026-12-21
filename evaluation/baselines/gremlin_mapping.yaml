@@ -1,0 +1,91 @@
+# evaluation/baselines/gremlin_mapping.yaml
+# ============================================================
+# gremlin-reliability-score 原生测试（test_id 后缀键）→ CNAA 质量契约
+# 的**冻结映射表**。gremlin 复现本体完全不知道 CNAA 契约/画像的存在，
+# 本文件是唯一解释层，可审计、可版本化（模式对齐 static_combo_mapping.yaml）。
+#
+# tests:
+#   键 = test_id 去掉服务前缀后的部分：
+#     Detected Risks  -> "risk:<check>"（如 risk:replica_redundancy）
+#     动态测试        -> "<test>"（如 pod_failure / dependency_latency）
+#   kind: static（Detected Risks 配置扫描）| dynamic（故障注入 + 健康采样）
+#   pass_implies_compliant: CLEAR/PASSED 是否可作为 COMPLIANT 门控证据。
+#
+# contracts:
+#   severity:               finding 严重度（对齐 CNAA contracts/*/contracts.yaml）
+#   violated_requires_all:  须全部 FAIL 才判 VIOLATED 的复合契约（缺任一不猜测）
+#   compliant_requires:     AND 门控——每条映射测试均须 PASS 且 pass_implies_compliant=true
+#   compliant_requires_any: OR 门控——任一条 PASS 且 pass_implies_compliant=true 即可
+#
+# 门控总原则（PASSED 判 COMPLIANT 的三道闸）：
+#   1) 动态测试 PASSED 一律 pass_implies_compliant=false：Gremlin 判据是
+#      readiness/探针采样，弱于 CNAA 的 SLO/业务不变量 Oracle；且依赖类测试
+#      只对单一依赖注入，通过不能证明"所有下游调用"满足契约。
+#      （实证：full-03 中 checkout dependency_latency PASSED，但独立复现
+#       RES-001 checkout error_rate 0.037>0.01 为 VIOLATED。）
+#   2) 静态 CLEAR 仅在检查语义完整覆盖契约时才可进门控：
+#      resource_limits 只查 limits 不查 requests，而 SCA-002 要求两者 → false。
+#   3) 同 (contract, target) 任一映射测试 FAIL 优先判 VIOLATED，门控失效。
+#
+# 未映射键（仅记入 audit，不产生任何契约判定）：
+#   risk:pod_disruption_budget / risk:node_spread / risk:dependency_spof
+#     —— 无对应 CNAA 契约（PDB 与 static-combo 的 missing_pdb 同口径忽略）
+#   host_failure / zone_failure —— 节点/可用区级冗余无对应 CNAA 契约
+#   cpu_pressure / memory_pressure —— 资源压力韧性非 SCA-002（配置契约）语义
+#   other:<scenario> —— extra scenario 的 test_id 不含底层测试类型，不可恢复，不猜测
+# ============================================================
+version: 1
+
+tests:
+  # ── Detected Risks（静态配置扫描，VULNERABLE/CLEAR）──
+  risk:replica_redundancy:
+    contract_id: SCA-001
+    kind: static
+    pass_implies_compliant: true    # replicas>=2 满足 _scaling_config 的 OR 分支
+  risk:autoscaling:
+    contract_id: SCA-001
+    kind: static
+    pass_implies_compliant: true    # 存在 HPA 满足 _scaling_config 的 OR 分支
+  risk:resource_limits:
+    contract_id: SCA-002
+    kind: static
+    pass_implies_compliant: false   # 只查 limits；SCA-002 还要求 requests
+  risk:health_probes:
+    contract_id: RES-004
+    kind: static
+    pass_implies_compliant: true    # 单测试同时覆盖 liveness+readiness 双探针
+
+  # ── 动态测试（FAILED 贡献 VIOLATED 证据；PASSED 不进门控）──
+  pod_failure:
+    contract_id: RES-004            # Pod Failure Recovery（对齐 POD_TERMINATION→RES-004）
+    kind: dynamic
+    pass_implies_compliant: false   # readiness 采样 ≠ POD_TERMINATION 的 error_rate Oracle
+  autoscaling:
+    contract_id: SCA-001            # Scalability 类的动态扩缩测试
+    kind: dynamic
+    pass_implies_compliant: false
+  dependency_latency:
+    contract_id: RES-001            # Inter-Service Call Timeout（下游延迟击穿 SLO）
+    kind: dynamic
+    pass_implies_compliant: false   # 单依赖 + 健康采样，不能证明全调用链超时合规
+  dependency_failure:
+    contract_id: RES-005            # Dependency Failure Isolation（依赖不可达隔离）
+    kind: dynamic
+    pass_implies_compliant: false
+
+contracts:
+  SCA-001:
+    severity: medium
+    # CNAA 语义：单副本 **且** 无 HPA 才违规；多副本 **或** 有 HPA 即合规
+    violated_requires_all: [risk:replica_redundancy, risk:autoscaling]
+    compliant_requires_any: [risk:replica_redundancy, risk:autoscaling]
+  SCA-002:
+    severity: medium
+    # 无 compliant 门控：limits CLEAR 不足以证明 requests+limits 双合规
+  RES-004:
+    severity: high
+    compliant_requires: [risk:health_probes]
+  RES-001:
+    severity: high
+  RES-005:
+    severity: critical

@@ -41,29 +41,9 @@ deny contains result if {
 	}
 }
 
-# DEP-001：镜像 latest tag（滚动更新不可复现）
-deny contains result if {
-	input.kind == "Deployment"
-	c := input.spec.template.spec.containers[_]
-	endswith(c.image, ":latest")
-	result := {
-		"contract": "DEP-001",
-		"target": input.metadata.name,
-		"msg": sprintf("container %s uses :latest tag", [c.name]),
-	}
-}
-
-# DEP-001：镜像无 tag（回滚不可复现；构建期注入 tag 属部署时关注点）
-deny contains result if {
-	input.kind == "Deployment"
-	c := input.spec.template.spec.containers[_]
-	not contains(c.image, ":")
-	result := {
-		"contract": "DEP-001",
-		"target": input.metadata.name,
-		"msg": sprintf("container %s image has no tag", [c.name]),
-	}
-}
+# 镜像 pin 类规则已移除：conftest 只读 DESIRED 视图，Git manifest 的裸镜像名
+# 是 skaffold 构建期占位符而非部署事实；部署镜像 tag/追溯由 SCM-006
+# (image_commit_traceability) 基于 OBSERVED container_image 权威判定。
 
 # RES-004：容器缺少 readinessProbe（滚动更新无就绪门控）
 deny contains result if {

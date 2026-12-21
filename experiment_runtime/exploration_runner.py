@@ -62,8 +62,12 @@ def _aggregate(agg: dict, m: dict):
     if "broken_trace_ratio" in m and m.get("trace_count", 0) > 0:
         agg["broken_trace_ratio"] = m["broken_trace_ratio"]
     if "metric_series_present" in m:
-        agg["metric_series_present"] = agg.get("metric_series_present", False) \
-            or m["metric_series_present"]
+        prev = agg.get("metric_series_present")
+        agg["metric_series_present"] = bool(prev) or m["metric_series_present"]
+        # 存在性来源跟随确立"存在"的那次测量；缺失仅在尚无存在性时记录来源
+        if (m["metric_series_present"] or prev is None) \
+                and "metric_series_source" in m:
+            agg["metric_series_source"] = m["metric_series_source"]
     if "restart_count" in m:
         agg["restart_count"] = max(agg.get("restart_count", 0), m["restart_count"])
 
@@ -99,13 +103,6 @@ def run_exploration(cfg, graph, experiment, contract, llm,
     if not llm_ok:
         # 确定性回退：单发默认查询
         calls = _default_calls(action, target, experiment.params)
-        if action == "METRIC_DRILLDOWN":
-            from collectors.runtime import prometheus_collector as prom
-            if prom.available(cfg):
-                red = prom.service_red(cfg, target,
-                                       window=f"{int(experiment.params.get('lookback_s', 600))}s")
-                agg["metric_series_present"] = bool(
-                    red.get("available") and red.get("request_count", 0) > 0)
         for tool, args in calls:
             res = tools.call(tool, args)
             steps += 1
@@ -114,6 +111,20 @@ def run_exploration(cfg, graph, experiment, contract, llm,
             audit({"step": steps, "tool": tool, "args": args,
                    "ok": res.get("ok"), "metrics": res.get("metrics", {}),
                    "error": res.get("error"), "mode": "deterministic_fallback"})
+        if action == "METRIC_DRILLDOWN":
+            # 指标存在性须流量感知：有请求→存在；有 span 流量却无 RED
+            # 序列→缺失；安静窗口不置键（未测量，不得定罪）
+            from collectors.runtime import prometheus_collector as prom
+            if prom.available(cfg):
+                red = prom.service_red(cfg, target,
+                                       window=f"{int(experiment.params.get('lookback_s', 600))}s")
+                if red.get("request_count", 0) > 0:
+                    agg["metric_series_present"] = True
+                    agg["metric_series_source"] = "span_derived"
+                elif agg.get("span_count", 0) > 0 and \
+                        not agg.get("metric_series_present"):
+                    agg["metric_series_present"] = False
+                    agg["metric_series_source"] = "span_derived"
         terminated = "deterministic_fallback"
     else:
         for i in range(max_steps):

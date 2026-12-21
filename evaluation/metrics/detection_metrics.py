@@ -2,6 +2,8 @@
 
 Ground Truth 与评估实现完全独立维护（benchmarks/ground_truth/*.yaml），
 每条含 rationale 与 verification 来源，评审前标记 pending_review。
+expected_state=NOT_APPLICABLE 的条目（infra 服务、叶子服务的依赖类契约等）
+属评估范围外：其上的任何声称不计 TP/FP，仅以 na_claims 审计计数保留可见性。
 """
 from __future__ import annotations
 
@@ -29,9 +31,13 @@ def evaluate(report: dict, ground_truth: list[dict]) -> dict:
                   if e["expected_state"] == "VIOLATED"}
     gt_compliant = {(e["contract_id"], e["target"]) for e in ground_truth
                     if e["expected_state"] == "COMPLIANT"}
+    gt_na = {(e["contract_id"], e["target"]) for e in ground_truth
+             if e["expected_state"] == "NOT_APPLICABLE"}
     keys = finding_keys(report)
-    pred_defects = {(c, t) for c, t, s in keys if s == "VIOLATED"}
-    pred_compliant = {(c, t) for c, t, s in keys if s == "COMPLIANT"}
+    pred_defects = {(c, t) for c, t, s in keys if s == "VIOLATED"} - gt_na
+    pred_compliant = {(c, t) for c, t, s in keys if s == "COMPLIANT"} - gt_na
+    na_claims = len({(c, t) for c, t, s in keys
+                     if s in ("VIOLATED", "COMPLIANT")} & gt_na)
     decided = pred_defects | pred_compliant
 
     tp = len(pred_defects & gt_defects)
@@ -49,6 +55,7 @@ def evaluate(report: dict, ground_truth: list[dict]) -> dict:
         "precision": round(precision, 4), "recall": round(recall, 4),
         "f1": round(f1, 4),
         "false_compliant": false_compliant,
+        "na_claims": na_claims,
         "coverage_of_gt": round(len(decided & gt_all) / len(gt_all), 4) if gt_all else 0.0,
         "missed_defects": sorted(gt_defects - pred_defects),
         "false_positives": sorted(pred_defects - gt_defects),

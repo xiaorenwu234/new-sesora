@@ -91,6 +91,51 @@ class TestEGV(unittest.TestCase):
         self.assertIn("value_explain", best)
         self.assertEqual(len(sel.ranking_log), 1)
 
+    def test_untested_fault_scenario_floor(self):
+        """FAULT_ON_DOWNSTREAM 假设的未测专用下游故障场景：全局 efficacy
+        衰减不应把其判别价值压到先验以下（保底）；测过后保底失效。"""
+        g = StubGraph(deps={"checkoutservice": ["paymentservice"]},
+                      runtime_subjects={"checkoutservice"})
+        est = ValueEstimator(g, history={
+            "NETWORK_LOSS": {"resolved": 0, "attempts": 10}})
+        h = Hypothesis(contract_id="OBS-002", target="checkoutservice",
+                       statement="swallow", missing_evidence=["error_signal_during_fault"],
+                       weight=0.6)
+        cand = {"hypothesis_id": h.hypothesis_id, "contract_id": "OBS-002",
+                "action_type": "NETWORK_LOSS", "fault_target": "paymentservice",
+                "observe_target": "checkoutservice",
+                "provides": ["error_signal_during_fault"],
+                "estimated_cost": 180, "estimated_risk": 0.3}
+        hyps = {h.hypothesis_id: h}
+        # 未测（attempts=0）：保底用先验 efficacy，高于衰减后的正常 p_resolve
+        v_floor, _ = est.value(cand, hyps, attempts_by_key={})
+        normal = h.weight * est.p_resolve(cand, h, attempts=0)
+        self.assertGreater(v_floor, normal)
+        # 测过（attempts=1）：保底失效，回落到衰减后的正常值
+        v_tested, _ = est.value(
+            cand, hyps,
+            attempts_by_key={(h.hypothesis_id, "NETWORK_LOSS", "paymentservice"): 1})
+        self.assertLess(v_tested, v_floor)
+
+    def test_floor_not_applied_to_non_downstream(self):
+        """保底仅限故障对象是假设目标的下游；自故障场景不适用。"""
+        g = StubGraph(deps={"checkoutservice": ["paymentservice"]},
+                      runtime_subjects={"checkoutservice"})
+        est = ValueEstimator(g, history={
+            "NETWORK_LOSS": {"resolved": 0, "attempts": 10}})
+        h = Hypothesis(contract_id="OBS-002", target="checkoutservice",
+                       statement="swallow", missing_evidence=["error_signal_during_fault"],
+                       weight=0.6)
+        # 故障对象=自身（非下游）：不触发保底
+        cand = {"hypothesis_id": h.hypothesis_id, "contract_id": "OBS-002",
+                "action_type": "NETWORK_LOSS", "fault_target": "checkoutservice",
+                "observe_target": "checkoutservice",
+                "provides": ["error_signal_during_fault"],
+                "estimated_cost": 180, "estimated_risk": 0.3}
+        v, _ = est.value(cand, {h.hypothesis_id: h}, attempts_by_key={})
+        normal = h.weight * est.p_resolve(cand, h, attempts=0)
+        self.assertAlmostEqual(v, normal, places=4)
+
 
 class TestFeedbackTransitions(unittest.TestCase):
     def _update(self, effect, sufficient, violated):
@@ -117,6 +162,23 @@ class TestFeedbackTransitions(unittest.TestCase):
 
     def test_effective_pass(self):
         self.assertEqual(self._update(True, True, False), CS.COMPLIANT.value)
+
+    def test_efficacy_counts_per_experiment_not_per_hypothesis(self):
+        """共享实验判定多个假设时，efficacy 的 attempts/resolved 按实验
+        计一次，不被假设计判数膨胀（防 efficacy 过早崩溃误导终裁）。"""
+        fb = FeedbackUpdater(StubGraph())
+        x = {"action_type": "NETWORK_DELAY", "experiment_id": "X-shared",
+             "fault_target": "productcatalogservice", "provides": []}
+        obs = Observation(experiment_id="X-shared", phase="during",
+                          effect_verified=True)
+        # 同一实验判定 3 个假设：2 个 INCONCLUSIVE + 1 个 VIOLATED
+        for violated, suff in ((True, False), (True, False), (True, True)):
+            h = _h()
+            verdict = {"sufficient": suff, "violated": violated,
+                       "state": "x", "reasons": []}
+            fb.update(h, x, obs, verdict)
+        self.assertEqual(fb.history["NETWORK_DELAY"]["attempts"], 1)
+        self.assertEqual(fb.history["NETWORK_DELAY"]["resolved"], 1)
 
 
 class _Contract:

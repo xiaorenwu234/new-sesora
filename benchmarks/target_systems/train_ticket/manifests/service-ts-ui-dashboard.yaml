@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-ui-dashboard","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","nodePort":32677,"port":8080}],"selector":{"app":"ts-ui-dashboard"},"type":"NodePort"}}
+  creationTimestamp: "2026-11-26T17:32:51Z"
+  name: ts-ui-dashboard
+  namespace: train-ticket
+  resourceVersion: "34966909"
+  uid: 000941a4-b2c1-4481-abf7-94de660d80ed
+spec:
+  clusterIP: 10.102.160.157
+  clusterIPs:
+  - 10.102.160.157
+  externalTrafficPolicy: Cluster
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    nodePort: 32677
+    port: 8080
+    protocol: TCP
+    targetPort: 8080
+  selector:
+    app: ts-ui-dashboard
+  sessionAffinity: None
+  type: NodePort
+status:
+  loadBalancer: {}

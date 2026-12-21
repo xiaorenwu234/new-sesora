@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"grafana-cnaa","namespace":"otel-demo-full"},"spec":{"ports":[{"name":"http","nodePort":31300,"port":3000,"targetPort":"grafana"}],"selector":{"app.kubernetes.io/instance":"otel-demo-full","app.kubernetes.io/name":"grafana"},"type":"NodePort"}}
+  creationTimestamp: "2026-12-17T20:55:05Z"
+  name: grafana-cnaa
+  namespace: otel-demo-full
+  resourceVersion: "40696368"
+  uid: 1b8e1b67-a3ee-4bac-8035-7a81eb390948
+spec:
+  clusterIP: 10.107.238.40
+  clusterIPs:
+  - 10.107.238.40
+  externalTrafficPolicy: Cluster
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    nodePort: 31300
+    port: 3000
+    protocol: TCP
+    targetPort: grafana
+  selector:
+    app.kubernetes.io/instance: otel-demo-full
+    app.kubernetes.io/name: grafana
+  sessionAffinity: None
+  type: NodePort
+status:
+  loadBalancer: {}

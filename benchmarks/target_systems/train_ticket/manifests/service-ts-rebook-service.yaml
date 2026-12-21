@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-rebook-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":18886}],"selector":{"app":"ts-rebook-service"}}}
+  creationTimestamp: "2026-11-26T17:32:50Z"
+  name: ts-rebook-service
+  namespace: train-ticket
+  resourceVersion: "34966842"
+  uid: 625950ed-28b8-4a75-930f-e3a13c5ac405
+spec:
+  clusterIP: 10.96.77.153
+  clusterIPs:
+  - 10.96.77.153
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 18886
+    protocol: TCP
+    targetPort: 18886
+  selector:
+    app: ts-rebook-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

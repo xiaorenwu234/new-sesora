@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-admin-basic-info-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":18767}],"selector":{"app":"ts-admin-basic-info-service"}}}
+  creationTimestamp: "2026-11-26T17:32:47Z"
+  name: ts-admin-basic-info-service
+  namespace: train-ticket
+  resourceVersion: "34966726"
+  uid: 1f550f6f-baeb-4e72-bec3-f6a3384a8fc6
+spec:
+  clusterIP: 10.107.14.123
+  clusterIPs:
+  - 10.107.14.123
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 18767
+    protocol: TCP
+    targetPort: 18767
+  selector:
+    app: ts-admin-basic-info-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

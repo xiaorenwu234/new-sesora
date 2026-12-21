@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"name":"ts-food-service","namespace":"train-ticket"},"spec":{"ports":[{"name":"http","port":18856}],"selector":{"app":"ts-food-service"}}}
+  creationTimestamp: "2026-11-26T17:32:49Z"
+  name: ts-food-service
+  namespace: train-ticket
+  resourceVersion: "34966793"
+  uid: a202b64c-2086-4f80-85fa-c6a3d420ec92
+spec:
+  clusterIP: 10.103.76.220
+  clusterIPs:
+  - 10.103.76.220
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: http
+    port: 18856
+    protocol: TCP
+    targetPort: 18856
+  selector:
+    app: ts-food-service
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}

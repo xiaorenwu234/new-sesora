@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "10"
+    kubectl.kubernetes.io/last-applied-configuration: |
+      {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"annotations":{},"name":"ts-news-service","namespace":"train-ticket"},"spec":{"replicas":1,"selector":{"matchLabels":{"app":"ts-news-service"}},"template":{"metadata":{"labels":{"app":"ts-news-service"}},"spec":{"containers":[{"env":[{"name":"NODE_IP","valueFrom":{"fieldRef":{"fieldPath":"status.hostIP"}}}],"envFrom":[{"configMapRef":{"name":"nacos"}}],"image":"docker.m.daocloud.io/codewisdom/ts-news-service:1.0.0","imagePullPolicy":"IfNotPresent","name":"ts-news-service","ports":[{"containerPort":12862}],"readinessProbe":{"initialDelaySeconds":60,"periodSeconds":10,"tcpSocket":{"port":12862},"timeoutSeconds":5},"resources":{"limits":{"cpu":"500m","memory":"2000Mi"},"requests":{"cpu":"100m","memory":"300Mi"}}}]}}}}
+  creationTimestamp: "2026-11-26T17:52:49Z"
+  generation: 14
+  name: ts-news-service
+  namespace: train-ticket
+  resourceVersion: "40687283"
+  uid: 0df43cee-6982-4377-83ec-f8c11397b6ee
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: ts-news-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: ts-news-service
+    spec:
+      containers:
+      - env:
+        - name: NODE_IP
+          valueFrom:
+            fieldRef:
+              apiVersion: v1
+              fieldPath: status.hostIP
+        envFrom:
+        - configMapRef:
+            name: nacos
+        image: docker.m.daocloud.io/codewisdom/ts-news-service:1.0.0
+        imagePullPolicy: IfNotPresent
+        name: ts-news-service
+        ports:
+        - containerPort: 12862
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          initialDelaySeconds: 60
+          periodSeconds: 10
+          successThreshold: 1
+          tcpSocket:
+            port: 12862
+          timeoutSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 1Gi
+          requests:
+            cpu: 50m
+            memory: 300Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+status:
+  availableReplicas: 1
+  conditions:
+  - lastTransitionTime: "2026-12-17T19:30:45Z"
+    lastUpdateTime: "2026-12-17T19:30:45Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  - lastTransitionTime: "2026-12-17T20:01:50Z"
+    lastUpdateTime: "2026-12-17T20:03:45Z"
+    message: ReplicaSet "ts-news-service-7ccd6577f5" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  observedGeneration: 14
+  readyReplicas: 1
+  replicas: 1
+  terminatingReplicas: 0
+  updatedReplicas: 1

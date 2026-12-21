@@ -149,10 +149,16 @@ def cmd_onboard(args):
 
 
 def _load_report(path):
-    p = path if path.endswith(".json") else f"{path}/report.json"
     import os
-    if not os.path.exists(p):
-        p = f"{path}/static_baseline_report.json"
+    if path.endswith(".json"):
+        p = path
+    else:
+        # 基线适配报告优先：gremlin 原生输出也叫 report.json，
+        # 若先读 report.json 会误读未经映射的原生评分报告（无 findings）
+        candidates = [f"{path}/gremlin_baseline_report.json",
+                      f"{path}/static_baseline_report.json",
+                      f"{path}/report.json"]
+        p = next((c for c in candidates if os.path.exists(c)), candidates[-1])
     with open(p) as f:
         return json.load(f)
 
@@ -179,7 +185,17 @@ def cmd_evaluate(args):
         runs = dict(kv.split("=", 1) for kv in args.runs)
         print(json.dumps(compare_strategies(runs, args.budget), ensure_ascii=False, indent=2))
     elif action == "baseline":
-        if args.type == "static":
+        if args.type == "gremlin":
+            from evaluation.baselines.gremlin_adapter import run as run_gremlin
+            if not args.gremlin_report:
+                print("--type gremlin 需要 --gremlin-report 指定 gremlin-reliability-score 输出")
+                return 2
+            r = run_gremlin(args.gremlin_report, profile_path=args.profile,
+                            mapping_path=args.mapping)
+            a = r["audit"]
+            print(f"gremlin 基线: VIOLATED={a['violated']} COMPLIANT={a['compliant']} "
+                  f"supported_pairs={a['supported_pairs']} -> {r['_path']}")
+        elif args.type == "static":
             from evaluation.baselines.static_runner.runner import run_static_baseline
             r = run_static_baseline(cfg, profile_path=args.profile, run_id=args.run_id)
             print(f"静态基线: {len(r['compliance_findings'])} findings -> {r['_path']}")
@@ -277,7 +293,10 @@ def main():
     s.add_argument("--runs", nargs="+", required=True, help="name=run_dir ...")
     s.add_argument("--budget", type=int, default=None)
     b = esp.add_parser("baseline", help="运行独立基线")
-    b.add_argument("--type", choices=["static", "dynamic"], required=True)
+    b.add_argument("--type", choices=["static", "dynamic", "gremlin"], required=True)
+    b.add_argument("--gremlin-report", default=None,
+                   help="gremlin-reliability-score 的 run 目录或 report.json（--type gremlin 时必填）")
+    b.add_argument("--mapping", default=None, help="gremlin 映射表 YAML（可选）")
     b.add_argument("--seed", type=int, default=42)
     b.add_argument("--n", type=int, default=None)
     a = esp.add_parser("ablation", help="运行消融变体")

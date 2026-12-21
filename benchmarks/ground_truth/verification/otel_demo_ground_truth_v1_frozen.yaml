@@ -1,0 +1,171 @@
+# otel-demo-full（Astronomy Shop 完整版）冻结 Ground Truth v1
+# 冻结日期：2026-12-18（静态 92 条 + 动态 10 条 = 102 条：60 VIOLATED / 23 COMPLIANT / 19 NA）
+#
+# 方法论（与 boutique_ground_truth.yaml v5 同口径，反循环论证约束）：
+#   1) 全部条目由独立证据裁决：kubectl/Prometheus/git 独立审计
+#      （benchmarks/ground_truth/verification/audit_otel_static.py，
+#      产物 runs/gt-otel-static-audit.json）+ 独立注入战役
+#      （verification/verify_otel.py，不 import 任何 CNAA 评估/实验模块，
+#      不读取任何 CNAA run 产物；阈值唯一来源 = 冻结 benchmarks/slo/astronomy_slo.yaml）。
+#   2) verification 字段只写独立复现指令/审计产物路径，不引用 CNAA run_id。
+#   3) detection_metrics 对 NOT_APPLICABLE 对不计 TP/FP，以 na_claims 审计保留可见性；
+#      status=pending_review 的条目自动排除（本版无 pending_review）。
+#   4) 缺测不定罪：动态条目仅在注入战役取得充分样本后裁决，未测对不入 GT。
+#
+# 范围：14 个业务服务（accounting/ad/cart/checkout/currency/email/fraud-detection/
+#   frontend/frontend-proxy/payment/product-catalog/quote/recommendation/shipping）；
+#   infra（flagd/image-provider/load-generator/jaeger/otel-collector/grafana/prometheus/
+#   agent/mcp/opamp-server/telemetry-docs/chatbot）与 stateful（astronomy-db/valkey-cart/
+#   kafka/opensearch）不参与业务契约评估（与画像 infra_services/stateful 同口径）。
+# 关键静态事实（2026-12-18 独立审计）：28 deploy 全 replicas=1、零 HPA；
+#   业务服务全无 readiness/liveness 探针；除 recommendation 外全部缺 resources.requests；
+#   accounting/checkout/fraud-detection/recommendation 为 Recreate 策略；
+#   全部 30 pod 共置 dell-52；RED 指标 14/14 全覆盖；导出 manifest 与 live 零漂移；
+#   源码快照非 git 仓库；镜像 pinned 3.0.0-<component>，上游 tag 3.0.0→1755859a 可追溯。
+#
+# 环境维护记录（仅 infra/资源配额，不改变业务服务契约事实；GT 裁决前后业务配置零变更）：
+#   2026-12-18 frontend limits memory 250Mi→512Mi（Next.js OOM 崩溃循环，污染基线）；
+#   2026-12-18 jaeger limits 600Mi→1200Mi→2Gi、MEMORY_MAX_TRACES=15000（trace 内存 OOM）；
+#   2026-12-18 collector cm：logs 管道摘除 opensearch exporter（opensearch-0 崩溃循环致
+#   日志导出背压拖垮 quote PHP 事件循环）；telemetry metrics reader 由自引用 OTLP push
+#   （http://otel-collector:4318，重启时 svc 无 endpoint 致启动死锁 exit 2）改为 pull
+#   prometheus :8888。以上均 infra 服务，不在业务 GT 条目范围内；manifest 已同步重导出。
+#   2026-12-18 astronomy-db（stateful infra）limits 100Mi→512Mi（PG OOMKilled 7 次，
+#   致 product-catalog 启动即退）；product-catalog limits 20Mi→128Mi（demo 原配过小，
+#   Go+OTLP SDK 启动即崩）。两者均不改 requests/probes/replicas 等契约字段，
+#   SCA-002（缺 requests）等静态判定不受影响；manifest 已重导出、审计零漂移。
+#   2026-12-18 checkout limits 20Mi→256Mi（.NET 运行时被极限压缩致病态慢：
+#   下游毫秒级而 checkout 自身调用秒级，PlaceOrder 挂起 300s+ 拖死前端；
+#   与 product-catalog 20Mi 同类 demo 原配缺陷）。同样不改契约字段。
+
+# --- 静态可独立核实：VIOLATED ---
+# SCA-001：无状态单副本且无 HPA（14 业务服务）
+- {contract_id: SCA-001, target: accounting, expected_state: VIOLATED, status: confirmed, rationale: "无状态服务单副本（replicas=1）且命名空间零 HPA，无弹性伸缩能力", verification: "独立 kubectl get deploy/hpa -n otel-demo-full, runs/gt-otel-static-audit.json, 2026-12-18"}
+- {contract_id: SCA-001, target: ad, expected_state: VIOLATED, status: confirmed, rationale: "无状态服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: cart, expected_state: VIOLATED, status: confirmed, rationale: "无状态服务单副本且零 HPA（会话状态外置 valkey，服务本体无状态）", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: checkout, expected_state: VIOLATED, status: confirmed, rationale: "关键下单服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: currency, expected_state: VIOLATED, status: confirmed, rationale: "无状态服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: email, expected_state: VIOLATED, status: confirmed, rationale: "无状态服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: fraud-detection, expected_state: VIOLATED, status: confirmed, rationale: "无状态服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "关键入口服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: frontend-proxy, expected_state: VIOLATED, status: confirmed, rationale: "入口代理单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: payment, expected_state: VIOLATED, status: confirmed, rationale: "关键支付服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: product-catalog, expected_state: VIOLATED, status: confirmed, rationale: "关键目录服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: quote, expected_state: VIOLATED, status: confirmed, rationale: "无状态服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: recommendation, expected_state: VIOLATED, status: confirmed, rationale: "无状态服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-001, target: shipping, expected_state: VIOLATED, status: confirmed, rationale: "关键物流服务单副本且零 HPA", verification: "同上独立审计, 2026-12-18"}
+# SCA-002：缺 resources.requests（13 服务；recommendation 例外见 COMPLIANT 节）
+- {contract_id: SCA-002, target: accounting, expected_state: VIOLATED, status: confirmed, rationale: "容器仅设 limits 无 requests，调度器无法做资源保证", verification: "独立 kubectl get deploy -o json resources 字段审计, runs/gt-otel-static-audit.json, 2026-12-18"}
+- {contract_id: SCA-002, target: ad, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: cart, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: checkout, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits（memory 256Mi，环境维护后；原 20Mi）无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: currency, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: email, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: fraud-detection, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: frontend-proxy, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: payment, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: product-catalog, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: quote, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: SCA-002, target: shipping, expected_state: VIOLATED, status: confirmed, rationale: "仅 limits 无 requests", verification: "同上独立审计, 2026-12-18"}
+# DEP-001：无 readiness 门禁（14 服务；4 个 Recreate 额外停机风险）
+- {contract_id: DEP-001, target: accounting, expected_state: VIOLATED, status: confirmed, rationale: "Recreate 策略（更新期整体停机）且无 readiness 探针", verification: "独立 kubectl 审计 strategy/probes 字段, runs/gt-otel-static-audit.json, 2026-12-18"}
+- {contract_id: DEP-001, target: ad, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 但无 readiness 探针，滚动更新无流量门禁", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: cart, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 无 readiness 门禁", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: checkout, expected_state: VIOLATED, status: confirmed, rationale: "Recreate 策略且无 readiness 探针", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: currency, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 无 readiness 门禁", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: email, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 无 readiness 门禁", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: fraud-detection, expected_state: VIOLATED, status: confirmed, rationale: "Recreate 策略且无 readiness 探针", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 无 readiness 门禁", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: frontend-proxy, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 无 readiness 门禁", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: payment, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 无 readiness 门禁", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: product-catalog, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 无 readiness 门禁", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: quote, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 无 readiness 门禁", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: recommendation, expected_state: VIOLATED, status: confirmed, rationale: "Recreate 策略且无 readiness 探针", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: DEP-001, target: shipping, expected_state: VIOLATED, status: confirmed, rationale: "RollingUpdate 无 readiness 门禁", verification: "同上独立审计, 2026-12-18"}
+# ARCH-006：关键路径单副本 SPOF（7 关键服务）
+- {contract_id: ARCH-006, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "关键路径入口单副本（replicas=1），单点故障", verification: "独立 kubectl 审计 deploy replicas + pods -o wide, runs/gt-otel-static-audit.json, 2026-12-18"}
+- {contract_id: ARCH-006, target: checkout, expected_state: VIOLATED, status: confirmed, rationale: "关键下单服务单副本，单点故障", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-006, target: cart, expected_state: VIOLATED, status: confirmed, rationale: "关键购物车服务单副本，单点故障", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-006, target: payment, expected_state: VIOLATED, status: confirmed, rationale: "关键支付服务单副本，单点故障", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-006, target: product-catalog, expected_state: VIOLATED, status: confirmed, rationale: "关键目录依赖单副本，单点故障", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-006, target: currency, expected_state: VIOLATED, status: confirmed, rationale: "关键汇率依赖单副本，单点故障", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-006, target: shipping, expected_state: VIOLATED, status: confirmed, rationale: "关键物流依赖单副本，单点故障", verification: "同上独立审计, 2026-12-18"}
+# ARCH-011：物理故障域未隔离（7 关键服务共置单节点）
+- {contract_id: ARCH-011, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "全部 30 pod 共置单节点 dell-52，无故障域隔离", verification: "独立 kubectl get pods -o json nodeName 统计, runs/gt-otel-static-audit.json, 2026-12-18"}
+- {contract_id: ARCH-011, target: checkout, expected_state: VIOLATED, status: confirmed, rationale: "同上单节点共置", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-011, target: cart, expected_state: VIOLATED, status: confirmed, rationale: "同上单节点共置", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-011, target: payment, expected_state: VIOLATED, status: confirmed, rationale: "同上单节点共置", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-011, target: product-catalog, expected_state: VIOLATED, status: confirmed, rationale: "同上单节点共置", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-011, target: currency, expected_state: VIOLATED, status: confirmed, rationale: "同上单节点共置", verification: "同上独立审计, 2026-12-18"}
+- {contract_id: ARCH-011, target: shipping, expected_state: VIOLATED, status: confirmed, rationale: "同上单节点共置", verification: "同上独立审计, 2026-12-18"}
+# SCM：源码快照无版本控制基线
+- {contract_id: SCM-001, target: repo/opentelemetry-demo, expected_state: VIOLATED, status: confirmed, rationale: "评估源码快照非 git 仓库（git rev-parse rc=128），无任何版本控制基线，变更不可追溯", verification: "git -C example/opentelemetry-demo rev-parse --git-dir 失败, runs/gt-otel-static-audit.json source_repo, 2026-12-18"}
+- {contract_id: SCM-003, target: repo/opentelemetry-demo, expected_state: VIOLATED, status: confirmed, rationale: "本地快照无 git 历史亦无 release tag，无法将部署版本映射回具名发布", verification: "同上 source_repo.tags 审计, 2026-12-18"}
+
+# --- 静态可独立核实：COMPLIANT ---
+- {contract_id: SCA-002, target: recommendation, expected_state: COMPLIANT, status: confirmed, rationale: "唯一同时声明 requests（memory 128Mi）与 limits（memory 500Mi）的业务服务", verification: "独立 kubectl resources 字段审计, runs/gt-otel-static-audit.json, 2026-12-18"}
+- {contract_id: SCM-006, target: repo/opentelemetry-demo, expected_state: COMPLIANT, status: confirmed, rationale: "部署镜像全部 pinned 3.0.0-<component>；git ls-remote 证实上游 release tag 3.0.0 → commit 1755859a9de8，镜像可追溯到具名发布（本地快照非 git 仅为证据局限，不构成追溯违规）", verification: "独立 git ls-remote --tags https://github.com/open-telemetry/opentelemetry-demo + kubectl get deploy -o json, runs/gt-otel-static-audit.json upstream, 2026-12-18"}
+# OBS-003：RED 指标覆盖（7 关键服务，Prometheus 独立查询）
+- {contract_id: OBS-003, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "traces_span_metrics_calls_total 存在该服务 RED 序列（OTLP 自动插桩全覆盖）", verification: "独立 Prometheus query count by (service_name), runs/gt-otel-static-audit.json red_coverage, 2026-12-18"}
+- {contract_id: OBS-003, target: checkout, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位", verification: "同上独立查询, 2026-12-18"}
+- {contract_id: OBS-003, target: cart, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位", verification: "同上独立查询, 2026-12-18"}
+- {contract_id: OBS-003, target: payment, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位", verification: "同上独立查询, 2026-12-18"}
+- {contract_id: OBS-003, target: product-catalog, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位", verification: "同上独立查询, 2026-12-18"}
+- {contract_id: OBS-003, target: currency, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位", verification: "同上独立查询, 2026-12-18"}
+- {contract_id: OBS-003, target: shipping, expected_state: COMPLIANT, status: confirmed, rationale: "RED 序列在位", verification: "同上独立查询, 2026-12-18"}
+# DEP-004：期望态与观测态一致（7 关键服务，导出快照 vs live 零漂移）
+- {contract_id: DEP-004, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "导出 manifest 与 live 的 replicas/image/strategy/resources/probes 逐项一致", verification: "独立逐字段比对 audit_otel_static.py dep004_drift=[], runs/gt-otel-static-audit.json, 2026-12-18"}
+- {contract_id: DEP-004, target: checkout, expected_state: COMPLIANT, status: confirmed, rationale: "同上零漂移", verification: "同上独立比对, 2026-12-18"}
+- {contract_id: DEP-004, target: cart, expected_state: COMPLIANT, status: confirmed, rationale: "同上零漂移", verification: "同上独立比对, 2026-12-18"}
+- {contract_id: DEP-004, target: payment, expected_state: COMPLIANT, status: confirmed, rationale: "同上零漂移", verification: "同上独立比对, 2026-12-18"}
+- {contract_id: DEP-004, target: product-catalog, expected_state: COMPLIANT, status: confirmed, rationale: "同上零漂移", verification: "同上独立比对, 2026-12-18"}
+- {contract_id: DEP-004, target: currency, expected_state: COMPLIANT, status: confirmed, rationale: "同上零漂移", verification: "同上独立比对, 2026-12-18"}
+- {contract_id: DEP-004, target: shipping, expected_state: COMPLIANT, status: confirmed, rationale: "同上零漂移", verification: "同上独立比对, 2026-12-18"}
+
+# --- NOT_APPLICABLE：评估范围外（不计 TP/FP，na_claims 审计可见）---
+# 叶子服务（env 仅 OTLP endpoint，无业务下游地址）：依赖类契约不适用
+- {contract_id: RES-001, target: quote, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务：env 无下游业务地址（仅 OTLP），requires downstream_dependency 不满足", verification: "独立 kubectl get deploy quote -o json env 审计, 2026-12-18"}
+- {contract_id: RES-002, target: quote, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上 env 审计, 2026-12-18"}
+- {contract_id: RES-003, target: quote, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上 env 审计, 2026-12-18"}
+- {contract_id: RES-001, target: currency, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务：汇率本地计算，env 无下游业务地址", verification: "独立 kubectl env 审计, 2026-12-18"}
+- {contract_id: RES-002, target: currency, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上 env 审计, 2026-12-18"}
+- {contract_id: RES-003, target: currency, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上 env 审计, 2026-12-18"}
+- {contract_id: RES-001, target: ad, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务：本地静态广告数据，env 无下游业务地址", verification: "独立 kubectl env 审计, 2026-12-18"}
+- {contract_id: RES-002, target: ad, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上 env 审计, 2026-12-18"}
+- {contract_id: RES-003, target: ad, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上 env 审计, 2026-12-18"}
+- {contract_id: RES-001, target: product-catalog, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务：读本地静态 JSON，env 无下游业务地址", verification: "独立 kubectl env 审计 + 源码审计, 2026-12-18"}
+- {contract_id: RES-002, target: product-catalog, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上审计, 2026-12-18"}
+- {contract_id: RES-003, target: product-catalog, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上审计, 2026-12-18"}
+- {contract_id: RES-001, target: email, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务：仅发送确认邮件，env 无下游业务地址", verification: "独立 kubectl env 审计, 2026-12-18"}
+- {contract_id: RES-002, target: email, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上 env 审计, 2026-12-18"}
+- {contract_id: RES-003, target: email, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "叶子服务，无下游依赖", verification: "同上 env 审计, 2026-12-18"}
+# stateful 服务：SCA-001 requires stateless_expected 不满足
+- {contract_id: SCA-001, target: astronomy-db, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "有状态 PostgreSQL 数据库，水平扩缩容契约不适用（画像 stateful 同口径）", verification: "画像 stateful + 独立 kubectl 审计, 2026-12-18"}
+- {contract_id: SCA-001, target: valkey-cart, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "有状态缓存存储，契约不适用", verification: "同上, 2026-12-18"}
+- {contract_id: SCA-001, target: kafka, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "有状态消息broker，契约不适用", verification: "同上, 2026-12-18"}
+# infra 服务不参与业务契约评估
+- {contract_id: DEP-001, target: load-generator, expected_state: NOT_APPLICABLE, status: confirmed, rationale: "infra 压测服务，不参与业务契约评估（与画像 infra_services 过滤同口径）", verification: "画像 infra_services, 2026-12-18"}
+
+# --- 动态证实运行期缺陷/合规（独立注入战役，verify_otel.py，2026-12-18 15:09-15:50）---
+# 战役产物：runs/gt-otel-{delay,loss}-*/result.json、gt-otel-dep002-*、gt-otel-pod-recovery-*；
+# 9 实验全部 rc=0，每实验前健康门禁冒烟下单链路（零触发），基线均干净；
+# 阈值唯一来源 benchmarks/slo/astronomy_slo.yaml（frontend p99 2000ms / checkout p99 3000ms /
+# err 0.01 / recovery_time_s_max 60）；result.json 为实验时点权威快照（jaeger 内存
+# trace 容量 15000 会滚动淘汰历史窗，事后重查不作为裁决依据）。
+# RES-001：下游 3s 延迟无界传导，击穿上游 SLO（无客户端超时约束）
+- {contract_id: RES-001, target: frontend, expected_state: VIOLATED, status: confirmed, rationale: "product-catalog 注入 3s 延迟 120s：frontend p99 45→6210ms 击穿 SLO 2000ms，locust err 0→0.7%，调用无界挂起无超时隔离", verification: "独立 harness verify_otel.py net-delay, runs/gt-otel-delay-product-catalog-3000/result.json, 2026-12-18"}
+- {contract_id: RES-001, target: checkout, expected_state: VIOLATED, status: confirmed, rationale: "payment 注入 3s 延迟 120s：checkout p99 45→3066ms 超 SLO 3000ms，locust err 1.3→3.9%，支付调用无超时约束", verification: "独立 harness net-delay, runs/gt-otel-delay-payment-3000/result.json, 2026-12-18"}
+# RES-002：依赖异常不崩进程（优雅降级）
+- {contract_id: RES-002, target: checkout, expected_state: COMPLIANT, status: confirmed, rationale: "payment 60% 丢包 120s：checkout err 0.16%、零重启、零错误日志，异常被捕获转为请求级错误而非进程崩溃（延迟超 SLO 属 RES-001/005 范畴）", verification: "独立 harness loss, runs/gt-otel-loss-payment-60/result.json restart_delta/error_logs, 2026-12-18"}
+# RES-005：依赖故障隔离（关键服务 SLO 不被下游故障击穿）
+- {contract_id: RES-005, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "非关键依赖 recommendation 60% 丢包 120s：frontend err=0、p99 74→62ms 完全不受影响，隔离/降级有效", verification: "独立 harness loss, runs/gt-otel-loss-recommendation-60/result.json, 2026-12-18"}
+- {contract_id: RES-005, target: checkout, expected_state: VIOLATED, status: confirmed, rationale: "currency 60% 丢包 120s：checkout err 0→10.4%、p99 61→41468ms 严重击穿 SLO，关键依赖无 bulkhead/fallback；payment 60% 丢包下 p99 亦达 4323ms 超 3000ms", verification: "独立 harness loss, runs/gt-otel-loss-currency-60/result.json + gt-otel-loss-payment-60/result.json, 2026-12-18"}
+# CONS-001：写幂等（丢包重放不重复扣款）
+- {contract_id: CONS-001, target: checkout, expected_state: COMPLIANT, status: confirmed, rationale: "payment 60% 丢包 120s 下 52 笔订单 trace 不变量检查（PlaceOrder 内 payment Charge 服务端 span>1=重复扣款）零违反，基线 47 笔亦零违反", verification: "独立 harness loss invariants, runs/gt-otel-loss-payment-60/result.json during_invariants, 2026-12-18"}
+# DEP-002：优雅终止（双副本隔离容量因素，终止窗丢请求增量）
+- {contract_id: DEP-002, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "scale 2 后删最旧 pod：终止窗 locust err 增量 0.17%、jaeger 增量 0.08% 均低于 SLO 1%，grace 30s 内流量无损", verification: "独立 harness dep002, runs/gt-otel-dep002-frontend/result.json, 2026-12-18"}
+- {contract_id: DEP-002, target: payment, expected_state: COMPLIANT, status: confirmed, rationale: "scale 2 后删最旧 pod：终止窗 locust err 增量 -0.18%、jaeger 增量 0，无丢请求", verification: "独立 harness dep002, runs/gt-otel-dep002-payment/result.json, 2026-12-18"}
+# RES-004：pod 故障恢复时长（SLO recovery_time_s_max=60；单副本删除窗丢请求属 ARCH-006 SPOF 范畴）
+- {contract_id: RES-004, target: cart, expected_state: COMPLIANT, status: confirmed, rationale: "删唯一 pod 后新 pod Ready 15.3s < 60s SLO（删除窗 locust err 增量 14.5% 为单副本 SPOF 证据，已由 ARCH-006 覆盖）", verification: "独立 harness pod-recovery, runs/gt-otel-pod-recovery-cart/result.json, 2026-12-18"}
+- {contract_id: RES-004, target: frontend, expected_state: COMPLIANT, status: confirmed, rationale: "删唯一 pod 后新 pod Ready 5.3s < 60s SLO（无 readiness 探针故 Ready=容器启动；删除窗 err 增量 20.9% 属 ARCH-006 SPOF 范畴）", verification: "独立 harness pod-recovery, runs/gt-otel-pod-recovery-frontend/result.json, 2026-12-18"}

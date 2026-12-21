@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    meta.helm.sh/release-name: nacosdb
+    meta.helm.sh/release-namespace: train-ticket
+  creationTimestamp: "2026-11-26T16:09:46Z"
+  labels:
+    app: nacosdb-mysql
+    app.kubernetes.io/managed-by: Helm
+    chart: mysql-1.0.0
+    heritage: Helm
+    release: nacosdb
+  name: nacosdb-mysql
+  namespace: train-ticket
+  resourceVersion: "34951027"
+  uid: 0385e4c9-2779-43e0-aabb-9e75ae4bbffa
+spec:
+  clusterIP: None
+  clusterIPs:
+  - None
+  internalTrafficPolicy: Cluster
+  ipFamilies:
+  - IPv4
+  ipFamilyPolicy: SingleStack
+  ports:
+  - name: nacosdb-mysql
+    port: 3306
+    protocol: TCP
+    targetPort: 3306
+  publishNotReadyAddresses: true
+  selector:
+    app: nacosdb-mysql
+    release: nacosdb
+  sessionAffinity: None
+  type: ClusterIP
+status:
+  loadBalancer: {}
