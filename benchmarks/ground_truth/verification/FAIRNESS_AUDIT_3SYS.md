@@ -198,9 +198,23 @@ CNAA 未声称的 ts-admin-order-service/ts-wait-order-service，非选择性修
       动态声称（OBS-002/OBS-003/OBS-004×2/RES-001/RES-002/RES-005，shipping 为主）；
       FN×3：RES-001 frontend（LLM 未选对应实验）+ SCM-001/SCM-003 repo 级。
       旧代码 otel-full-04 F1=0.9446 仅作参照，不入最终对比表
-- [x] 三方最终对比表（runs/final-compare-3sys.txt，12-21 H2 刷新，GT v11/v3/v1.3 口径）：
-      boutique CNAA 0.893 vs Gremlin 0.260 / static-combo 0.298；
-      otel CNAA 0.978 vs 0.168 / 0.469；tt CNAA 0.904 vs 0.131 / 0.412
+- [x] 三方最终对比表（runs/final-compare-3sys.txt，12-21 I 版刷新，GT v11/v3/v1.3 口径）：
+      boutique CNAA 0.914 vs Gremlin 0.260 / static-combo 0.298；
+      otel CNAA 0.975 vs 0.168 / 0.469；tt CNAA 0.908 vs 0.131 / 0.412
+- [x] I 版同版本全量重跑最终指标（2026-12-21，代码 G/G2/G3/H/H2/I 全量，GT v11/v3/v1.3，
+      三系统全部 ≥0.9，boutique 达标用户目标）：
+      boutique live-agent-22 F1=0.9138（P=0.9815 R=0.8548 tp53/fp1/fn9，误判合规 6，
+      15/16 实验 4182s）；otel otel-full-09 F1=0.9747（P=0.9643 R=0.9854 tp135/fp5/fn2，
+      误判合规 0，16/16 实验 3871s）；tt train-ticket-10 F1=0.9079（P=0.9907 R=0.8379
+      tp212/fp2/fn41，误判合规 1，16/16 实验 5146s）。
+      bo22 残余：FP×1=SCA-004 checkout（测量方差诚实保留）；FN×9（RES-002×3/
+      OBS-002 frontend/DEP-002×2/DEP-004 redis-cart/ARCH-008 currency 负载方差/
+      SCA-004 frontend）。otel09 残余：FP×5=OBS-003 chatbot+OBS-004×3+RES-005
+      frontend（GT 审计诚实 INCONCLUSIVE/缺测类别）；FN×2=SCM repo 级。
+      tt10 残余：FP×2=OBS-004 seat/travel（INCONCLUSIVE 类别）；FN×41 主体
+      RES-004×35=16 实验预算约束（每实验只测 1 服务，46 服务故障场景无法全覆盖）。
+      H2 版（bo20/otel08/tt09）留档参照，不入最终对比表。
+      旧版汇总/对比归档：serial-3sys-final-summary-pre-i.txt / final-compare-3sys-pre-i.txt
 - [x] H2 同版本全量重跑最终指标（2026-12-21，代码 G/G2/G3/H/H2 全量，GT v11/v3/v1.3）：
       boutique live-agent-20 F1=0.8929（P=1.0 R=0.8065 tp50/fp0/fn12，误判合规 9，
       13/16 实验 3777s）；otel otel-full-08 F1=0.9779（P=0.985 R=0.971 tp133/fp2/fn4，
@@ -289,4 +303,211 @@ cart/rec）——证实是系统性缺陷非采样方差，重跑无法解决。
 otel frontend RES-001 C→假设（GT V，TP+1 潜力）；tt 零影响（ts-ui-dashboard
 无下游依赖）。新增 3 单元测试 tests/test_timeout_coverage.py。
 同版本公平重跑：final-rerun-i.sh（G/G2/G3/H/H2/I 全量）bo live-agent-22 +
-otel otel-full-09 + tt train-ticket-10（2026-12-21 11:40 启动）。bo20/21 留档。
+otel otel-full-09 + tt train-ticket-10（2026-12-21 11:40 启动，18:31 FINISH）。
+bo20/21 留档。live 验证（修复 I 全部生效）：
+- bo22：实验 2=email→checkout delay、实验 16=productcatalog→frontend delay
+  正确场景全部被选；RES-001 checkout/frontend C→V（bo20 FN 中的 RES-001×2
+  消失，tp 50→53），F1 0.8929→0.9138≥0.9 达标。
+- otel09：RES-001 frontend FN 消失（otel08 fn4→otel09 fn2 仅 SCM repo 级），
+  cypress 测试文件证据排除生效；F1 0.9779→0.9747 微降来自 OBS-004×3 动态
+  声称（GT 审计诚实 INCONCLUSIVE 不入 GT，属已知诚实残余类别非回归）。
+- tt10：零影响符合预期（ts-ui-dashboard 无下游依赖）；F1 0.9041→0.9079
+  （fp 4→2，OBS-004 类动态声称采样方差）。
+运维记录：bo22 结束后残留 CR cnaa-network-delay-e8cb7bd5 卡 Destroying
+（finalizer.chaosblade.io 残留，controller finally 未回收），kubectl patch
+清空 finalizers 后 CR=0，otel09 gate 放行；三系统跑完集群 CR=0 全 Ready。
+## 7. 外部基线：方案 A「开源工业流水线」+ 方案 B「学术 FI」（2026-12-21）
+
+用户放开复合基线约束后新增两条外部基线，与内部三方（CNAA/Gremlin 复现/
+static-combo）并列，同冻结 GT 双口径裁决。
+
+### 结构红线（用户两次强调）
+基线本体是 CNAA **外**独立中立项目，不知道 CNAA 契约/画像存在：
+- /home/xueht/new-sesora/pipeline-a-baseline/（pcombo 包：kubescape_scan +
+  Chaos Mesh 固定全量 runner + microres_bridge）
+- /home/xueht/new-sesora/fastfi-baseline/（ffi 包：FastFI 原算法真跑 runner +
+  披露式 I/O 适配）
+- 上游仓库原样保留于 external-baselines/（fastfi/microres/kubescape）。
+CNAA 内只有唯一解释层：evaluation/baselines/pipeline_a_adapter.py +
+pipeline_a_mapping.yaml、fastfi_adapter.py + fastfi_mapping.yaml（冻结表，
+19 新单测锁定语义，全套件 279 绿），cli.py evaluate baseline --type
+pipeline-a/fastfi 接线。CNAA evaluation/baselines/ 内 0 处基线本体引用。
+
+### 方案 A 组件与披露
+1. 静态：kubescape 官方 DevOpsBest 框架原样扫描（不挑控制项）。映射：
+   资源 requests/limits 四项→SCA-002（全 PASS 才 COMPLIANT）；探针两项→
+   RES-004、滚动更新→DEP-001（FAIL 定罪；PASS 仅部分证据不判合规，
+   缺副本数证据不猜测）；其余控制项（labels/default-ns 等）无契约语义，
+   仅入 unmapped 审计。
+2. 动态：Chaos Mesh 2.8.10 官方样例三类故障（pod-kill/network-delay/
+   network-loss）× 每业务服务固定全量，无选择策略。故障烈度对齐 CNAA
+   冻结默认（delay 3000ms/loss 60%/pod-kill 1 个/90s 窗）保证同烈度公平；
+   官方样例原始默认（10ms/25%）留档 official_example_defaults 不采用。
+   **direction=to 披露**：Chaos Mesh 2.8 webhook 实测拒绝无 target 的
+   netem 用 from/both（冒烟 1 全部 apply_failed 根因），改出向 to；
+   入向请求可达但响应出向受损，入口 RED 观测语义不变。
+3. 判定：pod-kill 恢复时长=RES-004 oracle 原口径（同 SLO 标尺）→
+   breach VIOLATED/无 breach COMPLIANT（测量等价披露）；网络故障只观测
+   入口对单一依赖→breach RES-005 VIOLATED（target=入口），无 breach
+   不判 COMPLIANT（单依赖弱断言，与 gremlin 动态不进门控同口径）；
+   INEFFECTIVE/缺测不定罪但计 baseline_supported（漏检入 Recall 分母）。
+4. MicroRes（ISSTA'24）韧性指数仅 profiling 不参与 pass/fail：
+   - **方向反转披露**：上游发布代码 r 方向与论文 prose 相反（论文
+     "Larger r means higher resilience"；代码贡献=cid 距离，未退化指标
+     排名高）。合成数据实测：仅 user-aware(b) 退化 r→1.0000、仅
+     system-performance(p) 退化 r→0.0000。处置：组件零改动原样运行，
+     r 按上游原值报告，禁止按 prose 私自翻转。
+   - 上游两处已披露修复：死导入注释、exp 指数 clamp±700（防溢出）。
+   - 指标分类按论文 §2.1：RED 三指标全属 b；p 轴取 OTel 运行时资源
+     指标（boutique 多数服务无 p 序列→b-only index 披露）。
+   - rate 窗 240s：实测 spanmetrics 采样间隔约 120s（OTLP 推送节奏），
+     短窗 rate 恒空；代价是指数分辨率受采样密度限制（环境事实披露）。
+   - 时间戳网格 round(ts,3) 对齐（Prometheus 毫秒精度 vs np.arange）。
+
+### 方案 B FastFI（TOSEM'26）披露
+算法零改动：GetCallGraphFromTrace/GetCNFExpressionFromCallGraph（含
+frontend 排除）/SATSolver.fix_solve(dfs)/LDFI_fix_after_fault_inject
+全部原样 import；主循环复刻 WholeProcessFastFI.py（顶层脚本不可 import），
+常量原值：max_attempt=10000/max_crashes=10 起步 1/5 探针/失败率≥0.4 判
+生效/10 恢复请求/等 trace 10s/等注入 5s/子集-重复去重。
+I/O 边界适配（10 项，全部披露于 ffi/runner.py、ffi/injector.py docstring
+与 config）：
+1. 注入 EnvoyFilter ABORT(grpc 14,header-match)→Chaos Mesh loss 100%
+   direction to（无 Istio；无 header/API 粒度→运行期探针独占流量，
+   otel 内置 load-generator 临时 scale 0 后恢复；同服务多 API 合并一 CR）；
+2. trace Jaeger 2.x→FastFI 期望格式（processes 注入 app.label.version=v1、
+   otel.status_code=ERROR→error=true、span.kind 小写；monkey-patch
+   get_trace 仅归一化 I/O，原方法零改动）；
+3. ConstInfo 三环境常量按系统注入（原代码即硬编码环境常量）；
+4. 服务名别名机制（实测 boutique trace 名与 deployment 名一致，三系统
+   均空表——早期短名别名猜测已撤销）；
+5. tt 探针登录+POST trips/left（原 reservation/user 分支环境等效）；
+   探针超时 15s 计失败（loss 100% 挂起与 ABORT 非 200 判据等效）；
+6. 首请求 while True 加 60 次安全上限（正常 1 次即过）；
+7. boutique checkout 环境前置：先 POST /cart 加购（空车 422）；卡号去
+   连字符（frontend validator credit_card 拒带连字符，实测 422）；
+   有效期 2030（与 CNAA workload 同款）；
+8. 全部请求 trust_env=False（防环境代理劫持）；首请求超时 30s（tt 冷
+   启动实测 8.5s，探针仍 15s 保持原判据）。
+9. tt 两处解析适配（2026-12-23，真实 trace 离线验证 9 解全可解析）：
+   9a operationName 尾斜杠剥离（实测 'POST .../routes/byIds/' 使上游
+   extract_api_path 取末段得空串→节点 'svc-v1-/' 无法被 split_name_ver_path
+   正则解析；HTTP 路由 /x/ ≡ /x，Spring MVC 同路由，API 标识符忠实保留）；
+   9b 上游 CNF 硬编码 'frontend' 子串排除入口（boutique 专用常量）泛化为
+   config.cnf_entry_exclude（tt=ts-gateway-service，其 'POST travel' 无斜杠
+   操作名会得不可解析节点；boutique/otel 空表=上游行为原样）：仅过滤
+   候选变量并重建同构 Or 子句，SAT/dfs 求解逻辑零改动；调用图节点与边
+   保留（入口仍可作 caller，与 boutique frontend 同待遇）。
+10. kubectl 瞬时错误重试（2026-12-23 infra-fail 复盘，ffi/injector.py）：
+   集群 API/etcd 瞬时超时曾把存在的 deployment 误标 deployment_not_found、
+   webhook 瞬断致 apply_failed；I/O 层对非 NotFound 错误重试 3 次
+   （间隔 5s，get/apply 两处），NotFound 仍立即返回，判定语义不变。
+映射语义：VALID 方案（崩溃该服务 API 击穿入口业务）→RES-005 VIOLATED
+target=caller（原算法调用图边推导，与 GT RES-005 target 语义一致，
+caller 须在 critical_services）；INEFFECTIVE 不定罪亦不证合规仅计
+supported；不产出 COMPLIANT（单点单烈度不构成全隔离证明）。
+
+### 冒烟验证记录（2026-12-21）
+- fastfi bo smoke2/3：3/3、2/2 VALID（fail=5/5 探针全超时，注入生效、
+  恢复全 200、集群 CR=0）；smoke3 映射端到端：RES-005 checkoutservice
+  （email 触发）+ frontend（rec 触发），与 GT 两条 RES-005 V 语义一致。
+- pipeline-a bo smoke2：pod-kill MEASURED（recovery 19.1s 无 breach）、
+  network-delay MEASURED（入口 err+p99 双 breach→RES-005 V）、
+  network-loss INEFFECTIVE（60% 丢包被 TCP 重传吸收，诚实标记不定罪）；
+  microres_r=9.86e-305（b-only，frontend 缺 p 轴披露）。
+- kubescape bo 静态：277 checks/22 fail（score 5.13）。
+
+### 全量运行与裁决（2026-12-21 启动 / 2026-12-23 收尾修复完成）
+编排 run-external-baselines.sh：三系统串行（bo→otel→tt），每系统
+kubescape 静态→固定全量动态（locust 同 CNAA workload/users/spawn）→
+FastFI（无背景负载）→CNAA 映射适配。run id：pa-ffi-bo-full/
+pa-ffi-otel-full/pa-ffi-tt-full。裁决：同冻结 GT（bo v11=151/otel v3=246/
+tt v1.3=521）双口径（全 GT + baseline_supported 限定），与 CNAA I 版
+best run（bo22/otel09/tt10）及 Gremlin/static-combo 并列对比。
+
+#### 运行事实
+- kubescape 静态：bo 277 checks/22 fail（score 5.13）；otel 729/171
+  （score 23.59）；tt 1206/167（score 12.38）。
+- 固定全量动态网格（每服务×pod-kill/delay/loss）：bo 33（18 MEASURED/
+  15 INEFFECTIVE）；otel 54（37/17）；tt 141（86/55）。三系统 228 实验
+  injected=False 计 0（注入全部成功，网格运行于 12-21/22 基础设施
+  事故之前，不受影响）。network-loss 多数 INEFFECTIVE=60% 丢包被 TCP
+  重传吸收（诚实标记不定罪，冒烟已确证该模式）。
+- FastFI：bo 7 attempts 全 VALID（algo≈0s，e2e 761.7s）；otel 1 attempt
+  VALID（e2e 102.7s，load-generator 临时 scale 0 后恢复 1）；tt 9 attempts
+  全 VALID（algo≈0s，e2e 367.7s，重跑#3，见下方基础设施事故记录）。
+
+#### 收尾链三处故障与修复（全部披露）
+1. **CLI 参数位置**：--profile 是 evaluate 父级参数，编排脚本误置于
+   baseline 子命令之后→argparse 拒收→6 个适配器调用全失败→裁决
+   文件全 Traceback。修复脚本位置并补跑适配器（非映射语义变更）。
+2. **FastFI tt 解析崩溃**：首跑 fix_solve 报 ValueError Cannot parse
+   'ts-route-service-v1-/'。根因与修复见披露项 9a/9b（I/O 边界，
+   算法零改动，真实 trace 离线验证 9 单点解全可解析、gateway 排除、
+   gateway→travel 边保留供 caller 推导）。
+3. **适配器实现与冻结映射语义对齐**（非映射变更，mapping YAML v1
+   未动）：首裁发现 otel pipeline-a RES-004 FP×19——代码仅保护动态
+   VIOLATED 不被静态覆盖，而静态探针 FAIL 会推翻已测得的动态
+   COMPLIANT，违反映射表“pod-kill 恢复时长=RES-004 oracle 原口径
+   测量”语义（且与静态 COMPLIANT 分支“不覆盖动态判定”不对称）。
+   修复：动态判定（V/C）一律优先，静态仅补位无动态测量的对（INEFFECTIVE
+   对静态 FAIL 仍定罪，补位语义保留）。+2 回归单测，281 测试绿。
+   修复后 otel pa FP 23→6（19 条 RES-004 误定罪转为正确 COMPLIANT，
+   false_compliant 保持 0）。发现于最终裁决之前，未针对 GT 调参。
+
+#### 基础设施事故与 tt FastFI 重跑（诚实披露）
+2026-12-23 ~11:01–11:08 CST 集群 etcd/API 延迟尖峰（lease 更新
+context deadline exceeded、chaos-daemon “etcdserver: request timed out”）
+→chaos-controller-manager leader election lost→CrashLoop（累计 72 重启）
+→webhook mnetworkchaos.kb.io 不可达。tt FastFI 重跑#1（11:00–11:06）
+9 attempts 中 8 次注入失败（deployment_not_found×1、webhook apply_failed×6、
+inject_timeout×1），仅 price 一次真实注入 VALID；runner 诚实标记
+note=inject_partial_or_failed，但 state=INEFFECTIVE 与真实韧性吸收混淆，
+不能作为公平测量→整目录归档 runs/pa-ffi-tt-full-infra-fail-20261223
+（日志 tt-fastfi-rerun-infra-fail.log）。controller 自愈 1/1 Running 后
+webhook 健康探针（delay 1ms CR）AllInjected=True、回收干净，11:10 启动
+重跑#2——但首请求 60 次未得 200 即失败退出（11:12，环境仍不可用）。
+排查确证两处事故残留：① ts-train-service pod netns 残留 chaos 规则
+（重跑#1 attempt 4 inject_timeout 恰逢 controller 崩溃循环，CR 删除但
+规则未回收；readiness 报 no route to host，pod 重建后清除）；
+② ts-consign-price-service 老问题复发：consign_price 表两条 idx=0
+重复种子致 NonUniqueResultException 崩溃循环（280 重启），在
+tsdb-mysql leader 删一条（三副本复制同步核实均=1）后恢复。两 pod
+重建 Ready、nacos 注册 healthy、探针 5/5 200 后，11:26 启动重跑#3
+（同 run id pa-ffi-tt-full，披露项 10 重试已落地）：9/9 VALID、注入全部
+injected、fail=5/5、恢复全 200，链尾自动适配+全量裁决 11:32:46 完成
+（日志 tt-fastfi-rerun.log）。
+
+#### 裁决数字（全 GT 口径，同冻结 GT；false_compliant 全 0）
+| 系统 | 基线 | P | R | F1 | tp/fp/fn |
+|---|---|---|---|---|---|
+| bo | pipeline-a | 1.000 | 0.016 | 0.032 | 1/0/61 |
+| bo | FastFI | 1.000 | 0.032 | 0.062 | 2/0/60 |
+| otel | pipeline-a | 0.778 | 0.153 | 0.256 | 21/6/116 |
+| otel | FastFI | 0.000 | 0.000 | 0.000 | 0/1/137 |
+| tt | pipeline-a | 0.936 | 0.174 | 0.293 | 44/3/209 |
+| tt | FastFI | 1.000 | 0.012 | 0.023 | 3/0/250 |
+
+低 F1 是固定网格/单点 FI 基线的真实覆盖边界（只及 RES/SCA/DEP 少数
+契约，ARCH/OBS/CONS/SCM/TRACE 等维度零覆盖），非裁决偏差；全 GT 口径
+与 Gremlin/static-combo 同尺。supported 限定口径（comparison_a/b）见
+runs/external-baselines-adjudication.txt；五方对比表 runs/final-compare-5sys.txt。
+
+#### 残余 FP 根因归类（冻结映射+冻结 GT 下的诚实分歧，不调参）
+- otel pipeline-a×6：RES-004/quote=动态 pod-kill 实测 recovery breach
+  vs GT C（跨 run 测量方差，同 SCA-004 checkout 先例，GT 不改）；
+  RES-004/opensearch=网格无该目标动态测量、静态探针 FAIL 补位定罪，
+  GT 无条目（基础设施豁免范围）；SCA-002/kafka、opensearch、
+  otel-collector-agent=GT 审计豁免无条目（范围分歧）；SCA-002/
+  recommendation=kubescape 资源控制 FAIL vs GT C（静态语义分歧）。
+- tt pipeline-a×3：RES-004/nacos、nacosdb-mysql、tsdb-mysql=网格不含
+  这些目标（stateful 基础设施）、静态探针 FAIL 定罪，GT 无条目（范围
+  分歧）。
+- otel FastFI×1：RES-005/frontend=FastFI VALID（100% loss 硬失败判据，
+  探针非 200 即击穿）vs GT C（CNAA RES-005 按 SLO 语义在延迟/部分丢包
+  场景测得合规）——跨方法判据语义分歧，诚实保留。
+- tt FastFI 映射门控实例（重跑#3，9 VALID 解）：3 条 RES-005 V
+  （gateway←travel；seat←config/order；travel←basic/seat）全为 tp；
+  route/station/price/train 四解的唯一 caller=basic 不在画像
+  critical_services→按冻结门控跳过记审计（skipped_non_critical_callers=
+  [ts-basic-service]，solutions_without_caller=4），不产出 finding。

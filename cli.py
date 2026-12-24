@@ -156,6 +156,8 @@ def _load_report(path):
         # 基线适配报告优先：gremlin 原生输出也叫 report.json，
         # 若先读 report.json 会误读未经映射的原生评分报告（无 findings）
         candidates = [f"{path}/gremlin_baseline_report.json",
+                      f"{path}/pipeline_a_baseline_report.json",
+                      f"{path}/fastfi_baseline_report.json",
                       f"{path}/static_baseline_report.json",
                       f"{path}/report.json"]
         p = next((c for c in candidates if os.path.exists(c)), candidates[-1])
@@ -194,6 +196,26 @@ def cmd_evaluate(args):
                             mapping_path=args.mapping)
             a = r["audit"]
             print(f"gremlin 基线: VIOLATED={a['violated']} COMPLIANT={a['compliant']} "
+                  f"supported_pairs={a['supported_pairs']} -> {r['_path']}")
+        elif args.type == "pipeline-a":
+            from evaluation.baselines.pipeline_a_adapter import run as run_pipeline_a
+            if not args.pipeline_a_report:
+                print("--type pipeline-a 需要 --pipeline-a-report 指定 pipeline-a-baseline 输出")
+                return 2
+            r = run_pipeline_a(args.pipeline_a_report, profile_path=args.profile,
+                               mapping_path=args.mapping)
+            a = r["audit"]
+            print(f"pipeline-a 基线: VIOLATED={a['violated']} COMPLIANT={a['compliant']} "
+                  f"supported_pairs={a['supported_pairs']} -> {r['_path']}")
+        elif args.type == "fastfi":
+            from evaluation.baselines.fastfi_adapter import run as run_fastfi_map
+            if not args.fastfi_report:
+                print("--type fastfi 需要 --fastfi-report 指定 fastfi-baseline 输出")
+                return 2
+            r = run_fastfi_map(args.fastfi_report, profile_path=args.profile,
+                               mapping_path=args.mapping)
+            a = r["audit"]
+            print(f"fastfi 基线: VIOLATED={a['violated']} "
                   f"supported_pairs={a['supported_pairs']} -> {r['_path']}")
         elif args.type == "static":
             from evaluation.baselines.static_runner.runner import run_static_baseline
@@ -293,10 +315,15 @@ def main():
     s.add_argument("--runs", nargs="+", required=True, help="name=run_dir ...")
     s.add_argument("--budget", type=int, default=None)
     b = esp.add_parser("baseline", help="运行独立基线")
-    b.add_argument("--type", choices=["static", "dynamic", "gremlin"], required=True)
+    b.add_argument("--type", choices=["static", "dynamic", "gremlin", "pipeline-a", "fastfi"],
+                   required=True)
     b.add_argument("--gremlin-report", default=None,
                    help="gremlin-reliability-score 的 run 目录或 report.json（--type gremlin 时必填）")
-    b.add_argument("--mapping", default=None, help="gremlin 映射表 YAML（可选）")
+    b.add_argument("--pipeline-a-report", default=None,
+                   help="pipeline-a-baseline 的 run 目录（--type pipeline-a 时必填）")
+    b.add_argument("--fastfi-report", default=None,
+                   help="fastfi-baseline 的 run 目录（--type fastfi 时必填）")
+    b.add_argument("--mapping", default=None, help="基线映射表 YAML（可选）")
     b.add_argument("--seed", type=int, default=42)
     b.add_argument("--n", type=int, default=None)
     a = esp.add_parser("ablation", help="运行消融变体")

@@ -1,0 +1,22 @@
+# FastFI「学术 FI」→ CNAA 质量契约 冻结映射表
+# ============================================================
+# 唯一解释层配套（fastfi_adapter.py）。fastfi-baseline 本体（CNAA 外
+# 独立项目，FastFI TOSEM'26 原算法零改动）不知道 CNAA 契约存在；
+# 本表把 LDFI 有效注入方案解释为契约判定。
+# 变更本表须同步更新 tests/test_fastfi_adapter.py 与审计文档。
+#
+# 解释语义（披露式约定）：
+# - FastFI VALID 方案 = 崩溃该服务该 API 后入口业务请求失败率≥0.4
+#   （原算法判据）→ 上游调用方对该依赖无故障隔离 → RES-005
+#   Dependency Failure Isolation VIOLATED，target=调用方（caller，
+#   由原算法调用图边推导，与 CNAA GT RES-005 target 语义一致）；
+# - caller 须在画像 critical_services 内（RES-005 applicability:
+#   critical_service）；非关键调用方跳过并记审计；
+# - INEFFECTIVE 方案不定罪亦不证合规（注入未生效≠隔离存在，
+#   可能烈度/路径原因），仅计入 baseline_supported；
+# - FastFI 不产出 COMPLIANT（单点单烈度测试不构成全隔离证明）；
+# - frontend 被原算法 CNF 排除（入口自身不作为注入点），但可作为
+#   caller 出现在判定 target 中。
+version: 1
+contract_id: RES-005
+severity: critical

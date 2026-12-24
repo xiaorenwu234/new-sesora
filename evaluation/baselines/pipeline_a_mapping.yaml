@@ -1,0 +1,76 @@
+# pipeline-a「开源工业流水线」→ CNAA 质量契约 冻结映射表
+# ============================================================
+# 唯一解释层配套（pipeline_a_adapter.py）。pipeline-a-baseline 本体
+# （CNAA 外独立项目）不知道 CNAA 契约存在；本表把 kubescape 官方控制项
+# 与 Chaos Mesh 固定全量实验的中立测量解释为契约判定。
+# 变更本表须同步更新 tests/test_pipeline_a_adapter.py 与审计文档。
+#
+# 判定语义（与 gremlin_adapter / static_combo_adapter 同范式）：
+# - 静态控制 FAIL → VIOLATED（compliance_findings）；
+# - COMPLIANT 仅当 compliant_requires 全部 PASS 且 pass_implies_compliant=true；
+#   部分证据（如 RES-004 只测探针、缺副本数证据）不判合规，不猜测；
+# - 动态 pod-kill：恢复时长是 RES-004 oracle 的原口径测量（同一 SLO 标尺），
+#   breach→VIOLATED / 无 breach→COMPLIANT（测量等价，披露）；
+# - 动态 network-delay/loss：只观测入口对单一依赖的 SLO，breach→RES-005
+#   VIOLATED；无 breach 不判 COMPLIANT（单依赖测试弱于全依赖隔离断言，
+#   与 gremlin 映射"动态 PASSED 不进门控"同口径）；
+# - INEFFECTIVE / 注入失败 / 未测量：无信号不定罪，但计入 baseline_supported
+#   （基线声明的适用范围，漏检显式计入 Recall 分母）；
+# - MicroRes r 仅 profiling（上游代码方向与论文 prose 相反，原值报告），
+#   永不参与 pass/fail。
+version: 1
+
+static_controls:
+  # SCA-002 Resource Requests And Limits：四项资源配置控制全覆盖，
+  # 全 PASS 可判合规（静态配置即契约静态证据本体）。
+  "Ensure CPU requests are set":
+    contract_id: SCA-002
+    pass_implies_compliant: true
+  "Ensure CPU limits are set":
+    contract_id: SCA-002
+    pass_implies_compliant: true
+  "Ensure memory requests are set":
+    contract_id: SCA-002
+    pass_implies_compliant: true
+  "Ensure memory limits are set":
+    contract_id: SCA-002
+    pass_implies_compliant: true
+  # RES-004 Pod Failure Recovery：探针是静态证据之一，但契约还要求副本
+  # 冗余证据（kubescape DevOpsBest 不查副本数）→ FAIL 定罪、PASS 不判合规。
+  "Configured liveness probe":
+    contract_id: RES-004
+    pass_implies_compliant: false
+  "Configured readiness probe":
+    contract_id: RES-004
+    pass_implies_compliant: false
+  # DEP-001 Rolling Update Safety：滚动更新策略是静态证据之一，契约还
+  # 要求 readiness 门控+副本证据 → FAIL 定罪、PASS 不判合规。
+  "No rolling update strategy":
+    contract_id: DEP-001
+    pass_implies_compliant: false
+
+contracts:
+  SCA-002:
+    severity: medium
+    compliant_requires:
+      - "Ensure CPU requests are set"
+      - "Ensure CPU limits are set"
+      - "Ensure memory requests are set"
+      - "Ensure memory limits are set"
+  RES-004:
+    severity: high
+    # 无 compliant_requires：探针 PASS 只是部分证据（缺副本数），不判合规
+  DEP-001:
+    severity: high
+
+dynamic_faults:
+  pod-kill:
+    contract_id: RES-004
+    # 恢复时长=RES-004 oracle 原口径（global.recovery_time_s_max 同标尺）
+    compliant_on_measured_no_breach: true
+  network-delay:
+    contract_id: RES-005
+    compliant_on_measured_no_breach: false
+  network-loss:
+    contract_id: RES-005
+    compliant_on_measured_no_breach: false
